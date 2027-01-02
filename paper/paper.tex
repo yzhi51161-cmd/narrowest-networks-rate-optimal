@@ -1,0 +1,571 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,microtype,booktabs,graphicx,xcolor,tikz}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem*{thm}{Theorem}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\rate}[1]{#1^{-4}}
+\newcommand{\reluSlow}[1]{#1^{-3}/\log^2(#1+2)}
+\newcommand{\reluSlowSimple}[1]{#1^{-7/2}}
+\newcommand{\CReLU}{7\cdot10^4}
+\newcommand{\CwidthTwo}{1.06\cdot10^8}
+\newcommand{\Cmany}{1.5\cdot10^8(m+5)^4}
+\newcommand{\Cscalar}{C_{\mathrm{sc}}}
+\setlength{\emergencystretch}{1em}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\newcommand{\R}{\mathbb R}
+\newcommand{\B}{\mathcal B}
+\title{The Narrowest Universal Networks Are Already\\ Rate-Optimal for Univariate Inputs}
+\author{}
+\date{}
+\begin{document}
+\begin{center}\LARGE\bfseries The Narrowest Universal Networks Are Already\\ Rate-Optimal for Univariate Inputs\\[.6em]\normalfont\normalsize Version 1, January 2027\end{center}
+
+\begin{abstract}
+Networks of a fixed width can approximate every continuous function only if that width reaches a threshold. For maps from an interval into $\R^m$ the threshold of leaky ReLU networks is known: it is $2$ for $m=1$, $3$ for $m=2$, and $m$ for $m\ge3$. The threshold says nothing about how much depth such a narrow network needs. We show that, for every $m\neq3$, being this narrow costs at most a constant factor in depth. At the threshold width, leaky ReLU networks of depth $L$ approximate the unit ball of $C^2([0,1];\R^m)$ uniformly with error $O(\rate{L})$, which is the best rate at any fixed width, whereas with one neuron fewer some target stays at a fixed positive distance at every depth. ReLU networks do pay a price: scalar ReLU networks are universal at width $2$, but they reach the rate $\rate{L}$ only from width $3$ on. The constructions keep all data in place and move the computation instead. Conjugating a planar shear by a reversible fold gives a new shear with twice as many oscillations, at a constant cost in depth and no cost in width. Whether three outputs can be handled at this rate with width three remains open. The statements of both theorems have been formalized and proved in Lean~4.
+\end{abstract}
+
+\section{Introduction}
+
+How narrow can a deep network be before it stops being useful? When depth is free, the question has a clean answer. For a given activation and given input and output dimensions there is a smallest width at which networks can approximate every continuous map on a compact set, and below that width some map stays out of reach no matter how many layers are used. This minimal width has been studied for many activations and norms \cite{hs,park,cai,li,kim,hwang}. For leaky ReLU networks that take one number as input, return $m$ numbers, and are measured in the uniform norm, it equals
+\begin{equation}\label{eq:w}
+ w(1)=2,\qquad w(2)=3,\qquad w(m)=m\quad(m\ge3);
+\end{equation}
+see \cite[v3]{li} and \cite{hwang}. The values come from topology. The hidden-state curves of a leaky ReLU network of width $w$ are limits of embedded arcs in $\R^w$ after padding and perturbing the affine maps, and a plane curve that crosses itself transversally is not such a limit, which is why two outputs need three neurons.
+
+Statements of this kind are about density, and they allow the depth to be arbitrarily large. Approximation theory asks the complementary question. If the width is a sufficiently large constant, ReLU networks with $L$ layers approximate the unit ball of $C^2[0,1]$ with uniform error $O(\rate{L})$ \cite{yz,siegel}, and no fixed width allows a better exponent. The sufficient width in \cite{siegel} is $56$. Between width $2$, where approximation becomes possible, and width $56$, where it is known to be fast, lies the question of this paper: \emph{how much depth does a network pay for being as narrow as possible?} The question has been raised several times. Li, Duan, Ji and Cai \cite[Section~5]{li} leave the approximation rate at minimal width to future work. Liu and Chen \cite{liu} show that ReLU networks of width $d+O(1)$ attain the optimal rate for continuous functions in $L^p$, and state as an open question whether leaky ReLU networks of such widths do so for integrable functions. Yang \cite{yang} gives a name, $W^*$, to the smallest width at which the optimal rate holds, and Rochau, Chan and Gottschalk \cite[Remark~79]{rochau} ask whether their constructions at minimal width, whose depth grows exponentially in the number of encoded bits, can be made more economical.
+
+There are good reasons to expect the price to be high. Proofs of universality at minimal width usually approximate the target by a flow or a diffeomorphism and then discretize it, and no rate comes out of this. The fast rate $\rate{L}$, on the other hand, cannot be reached by weights that depend continuously on the target, since at fixed width continuous parameter selection is limited to $L^{-2}$ \cite{dhm}. One has to pack many coefficients into the digits of a single weight and read them back one by one, and the usual decoders keep the input, a phase, the packed number and a running sum in separate neurons. At the threshold width there is no room for any of this. For $m\ge4$ the situation is even tighter: each of the $m$ neurons is needed for an output, so the network must overwrite its own input to produce the last one.
+
+\subsection*{Results}
+
+Write $\rho_\alpha(t)=\max(t,\alpha t)$, so that $\alpha=0$ is ReLU and $0<\alpha<1$ is leaky ReLU, and let $\B$ be the set of $f\in C^2[0,1]$ with $\|f\|_\infty,\|f'\|_\infty,\|f''\|_\infty\le1$. Networks are fully connected, without skip connections, and have an affine output layer; depth counts hidden layers, and $L$ is always a positive integer. Affine maps are networks of depth zero, and the zero network settles all cases in which $L$ is bounded, after the constant is enlarged. The distance between two maps into $\R^m$ is the largest difference over all points of $[0,1]$ and all $m$ coordinates. Our first result says that for leaky ReLU networks the price is a constant.
+
+\begin{theorem}\label{thm:leaky}
+Let $m\ge1$ with $m\ne3$, and let $w(m)$ be as in \eqref{eq:w}.
+\begin{enumerate}
+\item[(a)] There is a constant $C_m$ such that, for all $0<\alpha<1$, $f\in\B^m$ and $L\ge1$, some leaky ReLU network of width $w(m)$ and depth at most $L$ approximates $f$ uniformly with error at most $C_m\rate{L}$.
+\item[(b)] There are $f\in\B^m$ and $c_m>0$ such that every leaky ReLU network of width at most $w(m)-1$, of any depth and with any slope $0<\alpha<1$, has uniform error at least $c_m$ on $f$.
+\item[(c)] The exponent in {\rm(a)} cannot be improved at any fixed width: for every $N$ there is $c_N>0$ such that, for all $0\le\alpha<1$ and $L\ge1$, some $f\in\B$ is at uniform distance at least $c_N\rate{L}$ from every network of width at most $N$ and depth at most $L$.
+\end{enumerate}
+\end{theorem}
+
+For the output dimensions covered by the theorem, there is thus a single threshold rather than two. As soon as a leaky ReLU network is wide enough to reach every target, it is wide enough to reach the $C^2$ ball at the best possible speed.
+
+The same is not true of ReLU, whose layers destroy information. Scalar ReLU networks are universal at width $2$ \cite{hs}, but this is not where the optimal rate begins.
+
+\begin{theorem}\label{thm:relu}
+There is $C>0$ such that, for every $f\in\B$ and $L\ge1$, some ReLU network of width $3$ and depth at most $L$ has uniform error at most $C\,\rate{L}$ on $f$. At width $2$ there is $c>0$ such that, for every $L\ge1$, some $f\in\B$ is at uniform distance at least $c\,\reluSlow{L}$ from every ReLU network of width at most two and depth at most $L$.
+\end{theorem}
+
+One extra neuron also suffices for vector-valued maps. Since $\rho_\alpha(t)=\alpha t+(1-\alpha)\max(t,0)$, a ReLU network with one additional neuron can imitate a leaky ReLU layer one coordinate at a time, so every leaky ReLU network of width $w$ and depth $L$ agrees on a given compact set with a ReLU network of width $w+1$ and depth $wL$. ReLU networks of width $w(m)+1$ therefore attain the rate $\rate{L}$ for every $m\ne3$. The corresponding statement about universality, without rates, is in \cite{hwang}. For universality alone the additional neuron can be dropped when $m\ge4$: ReLU networks of width $m$ are then already universal \cite{exactrelu}, by an argument that gives no rate. We do not know whether the additional neuron is necessary for the rate $\rate{L}$ when $m\ge2$.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lccc}
+\toprule
+ & universal from width & rate $\rate{L}$ from width & extra neurons\\
+\midrule
+leaky ReLU, $m=1$ & 2 & 2 & 0\\
+leaky ReLU, $m=2$ & 3 & 3 & 0\\
+leaky ReLU, $m=3$ & 3 & 3 or 4 & open\\
+leaky ReLU, $m\ge4$ & $m$ & $m$ & 0\\
+ReLU, $m=1$ & 2 & 3 & 1\\
+\bottomrule
+\end{tabular}
+\caption{The two thresholds for maps $[0,1]\to\R^m$ and the uniform norm. The first column of widths was known; the second is the subject of this paper.}
+\label{tab:main}
+\end{table}
+
+\subsection*{Where the construction comes from}
+
+A leaky ReLU neuron loses no information, so a layer of width two with nonsingular affine part is a reversible map of the plane. This makes it possible to work without spare neurons: a piecewise linear \emph{shear} $(q,p)\mapsto(q,p+a(q))$ can be carried out at width two by applying the activation, adding, and undoing the activation \cite[arXiv v2, Lemma~12]{hwang}. The difficulty is depth, since a shear whose profile $a$ has many corners seems to need about as many layers.
+
+Our starting point is that composing with a tent map removes this cost, provided the composition stays reversible. Rather than stacking many shears side by side, we nest a single shear inside repeated folds of the plane. Let $T$ be a tent map, $T(q)=T(c)-\kappa|q-c|$. Folding the plane along the crease $q=c$ by a reversible map that sends $(q,p)$ close to $(T(q),q)$, applying a shear with profile $a$ vanishing at the tent peak, and unfolding yields a new shear whose profile is
+\[
+ \frac{T'(q)}{\kappa}\,a\bigl(T(q)\bigr),
+\]
+that is, $a$ traversed up and then down again, with a sign that records on which side of the crease $q$ lies (Figure~\ref{fig:fold}). Each fold costs a constant number of layers and, for the periodic profiles we use, doubles the number of oscillations. Nothing has to be stored in an additional neuron.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.69\linewidth]{fold_figure.pdf}
+\caption{Top: one leaky ReLU layer folds the plane reversibly, whereas a ReLU layer flattens part of it. Bottom: the profile of a fixed shear after repeated folding.}
+\label{fig:fold}
+\end{figure}
+
+The sign and the oscillations are each used once. After $K$ folds the sign is that of the slope of $T^{K}$ at $q$, which is a digit of $q$ in a suitable expansion. A shear can thus read one digit of a number while leaving the number intact, and this gives the case $m=1$: we store the corrections of a spline with about $L^2$ knots in the digits of about $L$ real weights and add them to the output as the input sweeps the interval. The case $m=2$ follows by applying the scalar construction to one output at a time.
+
+For $m\ge4$ we use the oscillations. Folding an odd periodic profile yields a shear that reads the continuous rounding residual, or measures distance to the nearest integer, on an interval of length $M$ in $O(\log M)$ layers. We use this to hide the last output in the low-order parts of the first three, and then to turn the register that still holds the input into that output. Rounding jumps, so a value hidden in this way is lost near the jumps of its carrier. We therefore hide three copies whose jumps occur at different times. At most one copy is bad at any moment, and a single formula recovers the value without being told which one. When $m=3$ only two carriers are left once the input occupies the third register. If they disagree, nothing indicates which of them to trust, and this is the point at which our argument stops.
+
+Width-two ReLU networks cannot imitate this mechanism because one layer flattens three quadrants onto the coordinate axes; by \cite[Lemma~6]{hs}, the only rectangle homeomorphisms they approximate uniformly are affine. That explains why the folding construction fails, though not the lower bound in Theorem~\ref{thm:relu}. For that bound we trace the image of the interval through the layers: for a strictly increasing target, loops come from short subintervals and can be erased at little cost, leaving simple arcs rigid enough to count. Width two is decisive here: once a ReLU neuron switches off, later states lie on a line until another switches off, whereas a third neuron both preserves a plane to move in and lets ReLU simulate leaky ReLU one coordinate at a time.
+
+\subsection*{Relation to earlier work}
+
+\emph{Minimal width.} For ReLU networks the study of minimal width goes back to Hanin and Sellke \cite{hs}; exact values in $L^p$ were obtained in \cite{park,cai,kim}. In the uniform norm, Li, Duan, Ji and Cai \cite{li} and Hwang \cite{hwang} connect the minimal width of leaky ReLU networks with the smallest dimension in which the relevant maps can be approximated by embeddings. Part~(b) of Theorem~\ref{thm:leaky} belongs to this line, and we include short proofs for $C^2$ targets for completeness.
+
+\emph{Rates at fixed width.} The rate $\rate{L}$ for $C^2$ functions of one variable appears, for larger widths, in \cite{yz} up to logarithms and in \cite{siegel} without them, and \cite{nagler} attains it with bounded weights. Near the minimal width the known rates are slower: $O(L^{-1})$ for smooth functions at width $3$ in \cite{hanin}, and $O(L^{-1/d})$ in $L^p$ for Sobolev functions of one derivative at width $d+1$ in \cite{hz}. In $L^p$, Liu and Chen \cite{liu} reach the optimal rate for continuous functions at width $\max(d+1,5)$, and they point out a specially designed activation for which minimal width and optimal rate coincide. For leaky ReLU networks and uniform error we are not aware of an earlier construction that attains the optimal rate at the exact minimal width.
+
+\emph{Techniques.} Each ingredient has precedents, combined here quantitatively at minimal width. Reversible planar maps of tent type go back to Lozi \cite{lozi}, and conjugated shears with a small parameter appear in \cite{zhu}, while composition with tent maps is the classical mechanism for depth separation \cite{telgarsky}. Hiding one output in the digits of others is used for finite codes in \cite{park,rochau}, and staggered copies repair errors near jumps in \cite{lu}; here the hidden quantity varies continuously and is recovered in place without an extra neuron.
+
+\subsection*{What the theorem does not say}
+
+The results concern the existence of weights. The weights we construct are very large, and so are the constants for leaky ReLU, because a whole row of coefficients is read from one real number and every reading starts again from the first digit. We do not track constants in the text. The formal development described below does so for variants of the same constructions, and obtains, for every $L\ge1$, the values $\CwidthTwo$ for leaky ReLU and $m=1$, $\Cmany$ for leaky ReLU and $m\ge4$, and $\CReLU$ for scalar ReLU networks of width $3$. Since the rate is of fourth order, these numbers are easier to read as factors in depth: the three errors are at most $(102/L)^4$, $(111(m+5)/L)^4$ and $(17/L)^4$. We make no claim about whether such networks can be found by training. We restrict attention to univariate inputs because there the minimal width is known exactly for every $m$. For inputs of higher dimension it is expressed through a topological quantity \cite{li,hwang} that has not been computed in general, and the question cannot yet be posed as sharply.
+
+Theorems~\ref{thm:leaky} and~\ref{thm:relu}, and the imitation of leaky ReLU networks by ReLU networks with one additional neuron, have been formalized and checked in Lean~4 with Mathlib. Nothing is assumed beyond Mathlib, and the polynomial sign-counting bound behind the lower bounds is proved as well. Some of the formal proofs follow earlier and longer versions of our arguments, so the formalization certifies the statements and not each step of the proofs printed here. Appendix~\ref{app:lean} identifies the Lean declarations for the main statements.
+
+\paragraph{Organization.}
+Section~\ref{sec:fold} develops the shear calculus and proves the folding lemma used throughout the upper bounds. Section~\ref{sec:scalar} converts fold signs into digit readers to build the scalar spline and deduce the two-output case. Section~\ref{sec:many} frees the input register for four or more outputs via continuous residue recovery. Section~\ref{sec:lower} proves the width obstructions and the ReLU transfer, and summarizes the rate lower bounds. The appendices contain, in order, a sharper layer count for folds, the spline decomposition, the loading limits, the in-place register operations, the planar crossing argument, the two rate lower bounds, and a description of the Lean formalization.
+
+\section{Shears and reversible folds}\label{sec:fold}
+
+To compute without a spare register, we use shears that alter one coordinate while keeping the others intact, transforming the \emph{profile} rather than moving the data. Vector errors denote the maximum of the coordinatewise uniform errors. This section counts the layers of a hinge shear and proves the folding lemma.
+
+\subsection{The cost of a shear}
+
+A hinge shear $v\gets v+\lambda(u-u_0)_+$ between two distinct coordinates takes two leaky layers at the width of the state space (cf.\ \cite[arXiv v2, Lemma~12, Appendix A.2]{hwang}). On any compact set we carry the other coordinates with positive offsets (so $\rho_\alpha$ acts as the identity on them), compute $h_0=\rho_\alpha(u-u_0)$ in the first layer, and compute
+\[
+\widetilde h_0=\rho_\alpha(-h_0)=-\alpha(u-u_0)
+\]
+in the second. Adding $\lambda h_0/(1-\alpha)$ to the carried $v$ before the second activation and $\lambda\widetilde h_0/(1-\alpha)$ in the readout deposits $\lambda(u-u_0)_+$ on $v$ while recovering $u$ linearly from $\widetilde h_0$. Choosing offsets for the compact intermediate images and merging affine readouts into the next preactivations, a piecewise-linear profile with $k$ knots needs at most $k$ hinge shears; reversing, scaling, or exchanging coordinates does not raise this count.
+
+Cost $\le J_0$ on a domain means uniform approximation on every compact subset by finite words of affine maps and at most $J_0$ hinge shears. Costs add under composition: approximate the outer map on the ideal image of the compact input first, and continuity of the resulting global word absorbs a sufficiently accurate inner approximation even slightly outside the domain. Compact-uniform limits retain fixed cost, idle coordinates pass unchanged, and each hinge takes two leaky layers.
+
+\subsection{Folding changes the profile}
+
+Our sole amplification step pairs a reversible Lozi-type lift~\cite[Eq.~(2)]{lozi} with conjugation~\cite[Lemma~2]{zhu}: the new profile records the tent branch sign, and vanishing at the tent peak prevents a crease jump, giving uniform rather than off-crease convergence.
+
+\begin{lemma}[Folded shear]\label{lem:fold}
+Let $T(q)=T(c)-\kappa|q-c|$, $\kappa>0$. For bounded Lipschitz $a$ satisfying $a(T(c))=0$, set
+\[
+ (\mathcal D_Ta)(q)=\frac{T'(q)}{\kappa}a(T(q))\quad(q\ne c),\qquad
+ (\mathcal D_Ta)(c)=0.
+\]
+The shear by $\mathcal D_Ta$ costs at most the cost of the shear by $a$ plus two. Moreover $\mathcal D_Ta$ is Lipschitz and $\|\mathcal D_Ta\|_\infty\le\|a\|_\infty$.
+\end{lemma}
+\begin{proof}
+For $\theta>0$, the lift $F_\theta(q,p)=(T(q)-\theta p,q)$ and its inverse $(s,t)\mapsto(t,(T(t)-s)/\theta)$ each use one hinge shear and affine maps. Between them, apply $(s,t)\mapsto(s,t+\theta a(s)/\kappa)$.
+
+The conjugate carries $(q,p)$ to
+\[
+ q'=q+\frac{\theta}{\kappa}a(T(q)-\theta p),\qquad
+ p'=p+\frac{T(q')-T(q)}{\theta}.
+\]
+If the segment from $q$ to $q'$ stays on one branch of $T$, its secant equals that branch's slope, so the vertical error is at most $\operatorname{Lip}(a)\theta|p|$. If instead the segment crosses the crease, then $|T(q)-T(c)|\le\theta\|a\|_\infty$ and $|p'-p|\le|a(T(q)-\theta p)|$; because $a(T(c))=0$ and $a$ is Lipschitz, both the actual and desired vertical increments are $O(\theta)$ uniformly for bounded $p$. The horizontal displacement tends to zero as well, so taking the limit as $\theta\downarrow0$ yields the stated cost bound. The two Lipschitz branches of $\mathcal D_Ta$ meet at zero at $q=c$, and the supremum bound follows immediately.
+\end{proof}
+
+\noindent\emph{Layer count.} The fold adds two hinges, hence at most four leaky layers. A one-layer reversible lift and its inverse reduce this to two leaky layers, as checked in Appendix~\ref{app:refinement}, though the four-layer count already suffices for the rate.
+
+\section{One output: read a digit, then deposit a correction}\label{sec:scalar}
+
+We now construct, for a target $f$, the planar shear $(x,y)\mapsto(x,y+s_f(x))$, where $s_f$ is a spline close to $f$. Two outputs follow from it. A spline with about $L^2$ knots achieves the desired error, yet realizing it hinge by hinge would cost $O(L^2)$. To stay within $O(L)$ hinges and two registers, we group its knots into rows, pack each row's detail coefficients as signed digits of a real code, and read one digit per fold without altering the code.
+
+\subsection{A signed digit reader}
+
+We first turn the fold sign into a continuous digit reader. Fix $T_8(q)=8(1-|q|)$ and $\nu_j=8^{1-j}$, and for $e_j\in\{-1,1\}$ let $Z=\sum_{j=1}^J e_j\nu_j$. For every $j<k\le J+1$, the slope sign of $T_8^k$ on
+\begin{equation}\label{eq:marked}
+ |q-Z-\tfrac32\nu_j|<\nu_j/16
+\end{equation}
+is $-e_j$. Because $T_8(e+z/8)=-ez$ for $|z|<8$ and the next, even tent cancels the prefix sign, iterating past the first $j-1$ digits yields $T_8^j(q)=T_8(u)$ with $u=e_j+3/2+\xi$ increasing in $q$ and $|\xi|<1/16+1/7<1/4$. Since $u>0$, $T_8^j(q)=T_8(u)$ has negative slope, while its value has sign $-e_j$ and magnitude greater than two. One more fold flips the slope sign to $-e_j$ and pushes the value below $-8$; since $T_8(x)=8(1+x)<x$ for $x<-8/7$, all later iterates stay on the increasing branch.
+
+We need this for finitely many codes $Z$ and indices $j<k$ at once; call the points $Z+\frac32\nu_j$ the marks. They are rational. To make the sign continuous while respecting the crease condition, shift all marks by a small irrational $\tau$ inside \eqref{eq:marked}. Because $\tau$ is irrational and the iterates of $T_8$ have integer affine branches of nonzero slope, their $k$-fold images are irrational and avoid the postcritical set $E_k=\{8,T_8(8),\ldots,T_8^{k-1}(8)\}$. Pick a mask $0\le a_k\le1$ with $O(k)$ knots that equals one near those images and vanishes at narrow triangular notches on $E_k$. For $T=T_8$, $\mathcal D_T^\ell a_k(x)=a_k(T^\ell x)\prod_{0\le h<\ell}\operatorname{sgn} T'(T^h x)$ (taken as zero after any crease hit) vanishes at $x=8$ for all $\ell<k$, so Lemma~\ref{lem:fold} iterates. The continuous profile
+\begin{equation}\label{eq:reader}
+ V_k=\mathcal D_{T_8}^{k}a_k,\qquad |V_k|\le1,
+\end{equation}
+costs $O(k)$ as a shear and equals $-e_j$ near each shifted mark.
+
+\subsection{Store a table and scan a row}
+
+We next arrange the spline knots in rows so that each reader pass updates all rows together. Take $n=2^R$, row length $P_n=4n$, total length $Q_n=nP_n+n-1$, and $X=Q_n x$. The $n$ rows $I_i=[X_i,X_i+P_n]$ start at $X_i=i(P_n+1)$ with unit joins. To scan without jumping between rows, the continuous phase $p_0$ sweeps $[0,P_n]$ with slope $\sigma_i=(-1)^i$ on each row and stays constant on joins. The integer-knot interpolant of $f(X/Q_n)$ has error at most $Q_n^{-2}/8$.
+
+Appendix~\ref{app:details} splits this interpolant into an $O(n)$-knot coarse spline $G$ and signed hat differences, two per four-cell block at scale $\ell_r=2^r$ ($0\le r<R$), quantized in $b_r=4r+2$ signed bits of amplitudes $8^rQ_n^{-2}2^{-j}$. With $U_i^{\rm row}$ the sum of rounded, direction-signed details,
+\begin{equation}\label{eq:scalar-spline}
+ s_f(x)=G(X)+\sigma_i U_i^{\rm row}(p_0(X))\quad(X\in I_i)
+\end{equation}
+is continuous (just $G$ on joins) and has error $O(Q_n^{-2})$.
+
+Because the reader returns $-e_j$, we store the negatives of the data bits in increasing row codes $Z_i$ preceded by $R$ lexicographic address digits, reading coarsest scales first. The address digits are never read; they only keep the row codes in increasing order. One pass treats one bit and one atom type in all blocks. Blocks of the same row use different digits, while a digit position is shared by all rows. The absolute index $j$ of a digit counts the address digits and all digits stored before it, so the coarse scales, which have few blocks but many bits, are read at small depth.
+
+We use differences of hats instead of single hats for the following reason. In loaded coordinates $(q,p)$, a reader can shift phase up or down without disturbing $Z_i$; a small horizontal update, undoing the shift, and subtracting the symmetric average then deposit a signed correction at fixed phase, and the two signs distinguish the neighboring hats.
+
+The loader puts $q$ close to $Z_i$ and $p$ close to $p_0(X)$, up to a small tilt and scaled input $y$. On each pass we shift phase by $\pm\lambda_r$ ($\lambda_r=\ell_r/2$), apply a small horizontal update via a comb $H_\gamma$ of unit hats shrunk by $0<\gamma<1/8$, undo the shift, and subtract the symmetric part. On a block assigned digit $j$, bit amplitude $\beta$, and scale $\epsilon>0$, this gives
+\begin{equation}\label{eq:deposit}
+ (q,p)\longmapsto\bigl(q+\epsilon\beta(-e_j)[H_\gamma(p+\lambda_r)-H_\gamma(p-\lambda_r)],p\bigr),
+\end{equation}
+acting as the identity near block ends even on unrecognized codes. Unloading turns a horizontal deposit $\epsilon A$ into $\sigma_i A$ after rescaling; Appendix~\ref{app:loading} checks this, the margins, and the ordered limits $\epsilon\downarrow0$, then $\gamma\downarrow0$.
+
+\subsection{The layer budget}
+
+It remains to verify that all passes, loading, unloading, and the coarse spline together fit in $O(n)$ hinges. At scale $r$ there are $m_r=2^{R-r}$ blocks and $8r+4$ passes; each pass has cost $O(k+m_r)$, since the reader and its inverse cost $O(k)$ while the comb and marker shears cost $O(m_r)$. A pass that reads digits with indices up to $k-1$ folds $k$ times, and
+\[
+ k\le R+1+\sum_{t=r}^{R-1}(8t+4)2^{R-t}
+ =O((r+1)2^{R-r}).
+\]
+Summing over all scales yields $O(n\sum_{r\ge0}(r+1)^2 2^{-r})=O(n)$, and loading, unloading, and $G$ add $O(n)$ more. Since $Q_n\asymp n^2$, choosing the largest dyadic $n$ within a hinge budget $N$ gives error $O(\rate{N})$. Enlarging the constant for bounded small budgets yields, for every integer $N\ge1$, a spline $s_f$ whose planar shear has cost at most $N$ and whose error is at most $\Cscalar\rate{N}$.
+
+Restricting to $y=0$ and absorbing the arbitrarily small realization error proves the scalar leaky upper bound with $N=\lfloor L/2\rfloor$. With three registers we keep the input $t$ intact and apply two scalar shears to $(t,y_1,y_2)$ with $N=\lfloor L/4\rfloor$, establishing the two-output case. Three such calls with four registers give width four for three outputs with $N=\lfloor L/6\rfloor$, leaving the rate at width three open.
+
+\section{Four or more outputs: free the input register}\label{sec:many}
+
+The scalar construction keeps its argument intact, settling one and two outputs. At width $m\ge4$, however, no spare neuron remains to hold the input, so the final output must overwrite it. We hide the last correction in the low-order fractional parts of three redundant carriers and recover it at the end, relating finite-code decoders~\cite[Lemmas~10,15]{park},~\cite[Lemmas~76,77]{rochau} and staggered repair~\cite[Lemmas~3.1--3.3]{lu} to a continuously varying residue.
+
+\subsection{Cheap periodic readings}
+
+To read fractional parts at logarithmic cost, we use the oscillation effect of the folding lemma. For an odd, one-periodic, piecewise-linear profile $W$ with finitely many corners, start with $a_W(u)=W(u/2)$ on $[0,1]$ (zero outside) and fold with $T_2(u)=1-2|u-1/2|$; oddness pairs the branch sign $-1$ with $W(1-u)=-W(u)$ to give
+\[
+  \mathcal D_{T_2}^k a_W(u)=W(2^{k-1}u),\qquad 0\le u\le1,\quad k\ge1.
+\]
+Endpoint zeros persist, so Lemma~\ref{lem:fold} iterates; for $k\ge2$, setting $u=1/2+2^{1-k}s$ and dropping the integer offset by periodicity reads $W(s)$ on $|s|\le 2^{k-2}$ at cost $O(k)$.
+
+Two profiles suffice: the odd periodic rounding residual $g_\omega(s)$ (equal to $s$ for $|s|\le1/2-\omega$ and linear across the transition band) and $d(s)=\operatorname{dist}(s,\Z)$ (from the odd profile $d(s+1/4)-1/4$). Each costs $O(\log(2+M))$ on $[-M,M]$, independently of slopes.
+
+\subsection{Three carriers and at most one bad band}
+
+For targets $f_i$, take the scalar splines $s_i(t)$ of cost $N$ and error $\Cscalar h_N$, $h_N=\rate{N}$. To keep the hidden correction away from integer rounding jumps, rescale it inside $(0,1/2)$ via
+\[
+ B_*=16(\Cscalar+2),\qquad r_*(t)=\tfrac14+(s_m(t)-t)/B_*\in[1/10,2/5].
+\]
+Choose shifts $\gamma_i\in[-1/2,1/2]$ ($i=1,2,3$) successively so the half-integer hitting times of $U_i(t)=s_i(t)/h_N-\gamma_i$ are finite and pairwise disjoint (avoiding the finitely many constant-segment values and earlier hitting times modulo one). Compactness yields a common small $\omega>0$ so at most one $U_i(t)$ lies in its transition band at any $t$ (Figure~\ref{fig:bands}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.70cm,y=0.36cm,>=stealth, font=\small]
+\foreach \y/\lab in {2/$U_1$,1/$U_2$,0/$U_3$}{
+ \node[left] at (0,\y) {\lab};
+ \draw[->,gray] (0,\y)--(10.3,\y);
+}
+\foreach \y/\x in {2/1.2,2/6.9,1/2.8,1/8.4,0/4.5,0/9.5}{
+ \fill[orange!55] (\x-.24,\y-.29) rectangle (\x+.24,\y+.29);
+ \draw[orange!80!black] (\x,\y-.29)--(\x,\y+.29);
+}
+\draw[dashed,blue!70!black] (2.78,-.65)--(2.78,2.65);
+\node[blue!70!black,below] at (2.78,-.65){$t_*$};
+\node[below] at (9.9,-.32){$t$};
+\node[above] at (5.3,2.65){disjoint transition bands};
+\end{tikzpicture}
+\caption{Transition bands (schematic). At $t_*$ only the second carrier may fail; the other two residues agree.}
+\label{fig:bands}
+\end{figure}
+
+Write in the first three registers
+\[
+ a_i=U_i(t)-g_\omega(U_i(t))+r_*(t),\qquad i=1,2,3.
+\]
+The remaining $m-4$ registers hold $s_4(t),\ldots,s_{m-1}(t)$, while the last still holds $t$. Outside its transition band, $U_i-g_\omega(U_i)$ is an integer, so at least two $a_i$ are congruent to $r_*$ modulo one, whereas all three satisfy $|h_N(a_i+\gamma_i)-s_i(t)|<h_N$ and therefore remain close to their own target splines after rescaling.
+
+\subsection{Write without an empty register, then decode}
+
+A shear cannot use the coordinate it changes as its own argument, so $g_\omega(a_i)$ cannot be subtracted from $a_i$ directly. We therefore scale down another non-input register to hold $U_i(t)$, evaluate the update into $a_i$, and restore the borrowed value. Appendix~\ref{app:registers} gives the three operations, exact ideal restoration, and the uniform limit, even for $m=4$.
+
+We now decode $r_*$ without testing which carrier failed. Writing $b_*=d(a_2)$, $c_*=d(a_3)$, $l_*=\min(b_*,c_*)$, and $u_*=\max(b_*,c_*)$, we claim that
+\begin{equation}\label{eq:decoder}
+ \boxed{2r_*=b_*+c_*+d(a_1-l_*)-d(a_1-u_*)}.
+\end{equation}
+Because $r_*\in[1/10,2/5]$, every good carrier satisfies $d(a_i)=r_*$. If $a_1$ is bad then $a_2$ and $a_3$ are both good, so $b_*=c_*=r_*$ and the two distance terms cancel, giving $2r_*$. Otherwise $a_1$ is good: by periodicity of $d$ we may replace $a_1$ by its representative $r_*$ modulo one, and since one of $b_*,c_*$ equals $r_*$, we have $0\le l_*\le r_*\le u_*\le1/2$. The two distances are therefore $r_*-l_*$ and $u_*-r_*$, and substituting with $b_*+c_*=l_*+u_*$ yields \eqref{eq:decoder}.
+
+To execute \eqref{eq:decoder} in place, we shift $a_1$ successively by $-l_*,l_*-u_*,u_*$, adding $(B_*/2)d(a_1)$ to the final register after the first shift and subtracting it after the second. We also add $(B_*/2)(b_*+c_*)-B_*/4$. The ideal shifts sum to zero, returning $a_1$ to its encoded value while turning the final register into $t+B_*r_*-B_*/4=s_m(t)$. Appendix~\ref{app:registers} realizes these shifts with the same borrow-and-restore device, and rescaling the first three carriers recovers the remaining outputs.
+
+\subsection{Depth and error}
+
+Overall, the construction makes $O(m)$ scalar calls of cost $N$ and finitely many periodic calls on arguments of size $O_{\Cscalar}(N^4+1)$. Choosing shifts and transition widths first, then scratch scales, and finally physical network accuracies from outer to inner (Appendix~\ref{app:registers}) avoids any circularity. The total cost is $O_m(N+\log(2+N))=O_m(N)$ with error at most $(\Cscalar+2)\rate{N}$, so taking $N=\lfloor L/D_m\rfloor$ for a sufficiently large constant $D_m$ proves Theorem~\ref{thm:leaky}(a).
+
+\section{Why one neuron fewer is not enough, and ReLU}\label{sec:lower}
+
+The preceding two sections settle the upper bounds of Theorem~\ref{thm:leaky}(a). We now prove the depth-free width obstructions of Theorem~\ref{thm:leaky}(b), give the one-neuron transfer from leaky ReLU to ReLU, and outline the two rate lower bounds proved below. The width obstructions are geometric (order, planar crossings, and affine dimension), refining qualitative bounds to smooth targets~\cite[corrected v3, Theorem~2.2]{li},~\cite[arXiv v2, Corollary~18]{hwang},~\cite[Theorem~3]{kim}.
+
+\paragraph{One output.} At leaky width one every scalar network is monotone (including constant maps), so $t(1-t)/2$, which vanishes at both endpoints and reaches $1/8$ at the midpoint, cannot be approximated to uniform error below $1/16$.
+
+\paragraph{Two outputs.} The scaled smooth curve $f(t)=\lambda_0(u(t),tu(t))$ with $u(t)=(t-1/3)(t-2/3)$ crosses itself transversally, and by Poincar\'e--Miranda this crossing survives every small uniform perturbation. By contrast, any curve produced by a leaky network of width at most two is a uniform limit of embedded arcs, obtained by padding and perturbing the affine maps to full rank while relying on invertibility of the activation; Appendix~\ref{app:crossing} handles degenerate layers and deduces the fixed positive error lower bound.
+
+\paragraph{Four or more outputs.} Interpolating $m+1$ affinely independent points by coordinate polynomials and scaling into $\B^m$ gives a target whose small uniform perturbations remain affinely independent, whereas every network of width at most $m-1$ (including depth zero) maps into a proper affine subspace. Together, these three cases prove Theorem~\ref{thm:leaky}(b).
+
+\paragraph{ReLU transfer.} Writing the leaky activation as a sum of a linear term and a ReLU lets one temporary spare neuron preserve each preactivation while its positive part is computed. In detail, the first simulating layer stores all $w$ preactivations $z_i$ with positive offsets and computes $z_1^+$; each update $z_i\gets\alpha z_i+(1-\alpha)z_i^+$ then merges into the layer computing $z_{i+1}^+$, or for $i=w$ into the next preactivation or output. On any compact set, width $w+1$ and depth $wL_0$ therefore simulate leaky depth $L_0$, with no depth dependence on $\alpha$ (cf.~\cite[arXiv v2, Theorem~20]{hwang}). Taking $L_0=\lfloor L/w(m)\rfloor$ for $L\ge w(m)$ (and the zero network, of error at most one, for $1\le L<w(m)$, enlarging the constant if needed) yields the $\rate{L}$ bound for ReLU at width $w(m)+1$; the constant $\CReLU$ for scalar ReLU networks comes from a direct width-three construction that is carried out only in the formal development.
+
+\paragraph{Why ReLU width two is slower.} Unlike a third neuron, which leaves a plane available even when one neuron switches off, a width-two ReLU network collapses onto a line at every reset. When such a network closely fits a target whose slope is bounded below by a positive constant, repeated hidden states force nearby inputs, so deleting loops leaves the surviving samples ordered along a simple arc. Inside blocks of $\lceil\sqrt L\rceil$ layers, a single polynomial sign test locates each sample's first reset onto an axis, after which every gate cuts each ordered support line at most once. Appendix~\ref{app:relu2} turns this into a bound of $\exp(O(L^{3/2}\log({K_{\rm s}}+L+2)))$ sign patterns on any fixed surviving subset of the ${K_{\rm s}}$ samples; the block length balances the cost $O(L)$ of one polynomial test per block against the $O(L)$ cuts made after the resets. The deleted loops have total input length $O(L^3\eps)$, so most samples survive; choosing ${K_{\rm s}}$ a large constant multiple of $L^{3/2}\log(L+2)$ ensures that, even after restoring the discarded signs, some smooth bump pattern of height proportional to ${K_{\rm s}}^{-2}$ is missed, proving Theorem~\ref{thm:relu}. Appendix~\ref{app:rate} proves the general fixed-width bound; neither rate obstruction follows from the rigidity lemma~\cite[Lemma~6]{hs}.
+
+\appendix
+\section{The one-layer refinement}\label{app:refinement}
+In Section~\ref{sec:fold}, each fold added two hinges and hence at most four leaky layers. A one-layer reversible lift and its inverse cut this to two leaky layers, though the rate proof does not need the sharper count. One leaky layer realizes the reversible lift
+\[
+(u,v)=(\rho_\alpha(q-c),\rho_\alpha(c-q+\theta(1-\alpha)p)),\quad
+\left(T(c)-\kappa\frac{u+v}{1-\alpha},c+\frac{u-v}{1+\alpha}\right),
+\]
+whose inverse is likewise one leaky layer because $\rho_\alpha^{-1}(z)=-\rho_\alpha(-z)/\alpha$. Conjugating the vertical shear of amplitude $2\theta\alpha a(s)/(1+\alpha)$ on the first output coordinate $s$ alters $u$ and $v$ by equal and opposite amounts $\pm\theta\alpha a(s)$; letting $h_1,h_2\in[1,1/\alpha]$ denote the corresponding secant slopes of $\rho_\alpha^{-1}$, we obtain
+\[
+ \Delta q=\theta\alpha h_1a(s),\qquad
+ \Delta p=\frac{\alpha(h_1-h_2)}{1-\alpha}a(s).
+\]
+In particular $|\Delta p|\le|a(s)|$ and $|s-T(q)|\le\kappa\theta|p|$. Outside the crease strip $|q-c|\le\theta(|p|+\|a\|_\infty)$, the secant intervals for $h_1,h_2$ lie strictly on opposite branches of $\rho_\alpha^{-1}$ and give the desired branch sign; inside, $a(T(c))=0$ and Lipschitz continuity keep $|a(s)|$ and $|\Delta p|$ of order $O(\theta)$. Taking the compact-uniform limit $\theta\downarrow0$ gives the folded shear in two leaky layers.
+
+\section{Spline details: the coefficients and the bit budget}\label{app:details}
+
+We verify the table used in Section~\ref{sec:scalar}. The aim is not just to approximate the interpolant, but to write it as a coarse spline plus differences of adjacent hats. Such a difference is what the signed pass in \eqref{eq:deposit} realizes.
+
+\paragraph{One four-cell block.}
+At scale $r$, let $\ell_r=2^r$, $0\le r<R$. List the values $v_0,\ldots,v_4$ of each four-cell block in increasing phase order (reverse the data on descending rows). Set
+\[
+ d_j=v_j-(v_{j-1}+v_{j+1})/2,\qquad j=1,3.
+\]
+Keep $v_0,v_4$ and replace the middle value by $v_2+(d_1+d_3)/2$ when doubling the mesh. This preserves the block integral: the fine trapezoidal sum differs from the coarse one with midpoint $v_2$ by $\ell_r(d_1+d_3)$, and raising the coarse midpoint by $(d_1+d_3)/2$ changes its integral by exactly that amount. If $\phi_j$ denotes the unit-height nodal hat of radius $\ell_r$ at node $j$, the removed detail is
+\begin{equation}\label{eq:detail}
+ c_1(\phi_1-\phi_2)+c_2(\phi_2-\phi_3),\qquad
+ (c_1,c_2)=\tfrac14(3d_1-d_3,d_1-3d_3),
+\end{equation}
+because its values at the three interior nodes are $c_1,-c_1+c_2,-c_2$, matching the differences obtained by subtracting the new coarse linear interpolant; since both sides vanish at the block endpoints, agreeing at all five knots gives equality throughout the block.
+
+\paragraph{Bound through the scales.}
+Suppose every interior-node midpoint residual on the current mesh has modulus at most $A_r$; then both coefficients in \eqref{eq:detail} and the retained-value change have modulus at most $A_r$. Passing to the next coarser mesh, each residual prior to updating the retained values is a $1,2,1$ combination of fine residuals: at an even node $2j$, the old coarse residual equals
+\[
+ (v_{2j-1}-(v_{2j-2}+v_{2j})/2)
+ +2(v_{2j}-(v_{2j-1}+v_{2j+1})/2)
+ +(v_{2j+1}-(v_{2j}+v_{2j+2})/2),
+\]
+which has modulus at most $4A_r$. Updating the three coarse values adds at most $2A_r$ (the midpoint change plus the average of the two neighboring changes). Because the $C^2$ bound controls the initial fine residual by $Q_n^{-2}$, the conservative induction $A_r=8^rQ_n^{-2}$ holds at every scale.
+
+\paragraph{Quantize and retain the coarse spline.}
+We round each $\sigma_i c_j$ greedily to $b_r=4r+2$ signed digits of weights $A_r2^{-k}$ ($1\le k\le b_r$), halving the remainder bound at each step. Since at most two hat differences overlap at any point on each scale and each has magnitude at most one, the total rounding error is at most
+\[
+ 2\sum_{r=0}^{R-1}A_r2^{-b_r}\le Q_n^{-2}.
+\]
+After $R$ coarsenings, the remaining four segments per row together with the joins form $G$ with $O(n)$ knots. Because every detail vanishes at block endpoints, adding the signed quantized details to $G$ produces \eqref{eq:scalar-spline} (including on the joins) and, combined with the initial interpolation error, establishes its stated error bound.
+
+\section{Loading the rows and passing to the limit}\label{app:loading}
+
+We now justify the implementation of the table, including transitions between rows. There are two separate risks: while a bit is being read the moving code might leave its reader neighborhood, and unloading might cross a breakpoint of the map that relates code to phase. We choose two margins that prevent these events wherever the pass writes a nonzero correction.
+
+\paragraph{The actual pass.}
+On each four-cell block, either atom has the form $H_0(p+\lambda_r)-H_0(p-\lambda_r)$ with $\lambda_r=\ell_r/2$, where $H_0$ on $\R$ sums one radius-$\ell_r$ hat per block centered $3\ell_r/2$ or $5\ell_r/2$ from the block's start. We shrink each hat to radius $\ell_r-\gamma$ ($0<\gamma<1/8$) to obtain $H_\gamma$, and let the marker $M(p)$ add $3\nu_j/2+\tau$ on the corresponding block, interpolating linearly within $\gamma/4$ of block ends. A pass applies $M(p)$, shifts phase by $p\gets p+\lambda_r V_k(q)$, updates $q\gets q+2\epsilon\beta H_\gamma(p)$ (with bit amplitude $\beta$), undoes the phase shift and marker, and finally subtracts the static shear $\epsilon\beta[H_\gamma(p+\lambda_r)+H_\gamma(p-\lambda_r)]$ from $q$. Wherever the marked code stays inside its reader neighborhood, the net effect is
+\begin{equation*}
+ (q,p)\longmapsto\bigl(q+\epsilon\beta(-e_j)[H_\gamma(p+\lambda_r)-H_\gamma(p-\lambda_r)],p\bigr).
+\end{equation*}
+Because every hat center lies at least $3\ell_r/2$ from each block end, for any $p$ within $\gamma/2$ of an end (even outside the row) and any $|t|\le\lambda_r$, the point $p+t$ lies at distance at least $\ell_r-\gamma/2>\ell_r-\gamma$ from every center and therefore misses every shrunk hat.
+
+\paragraph{Step 1: the reversible loader.}
+On each row $I_i$, set $g_\eta(X)=Z_i+\eta(X-X_i)$ for small $\eta>0$, connected across joins by affine increasing segments, and define $h_\eta(g_\eta(X))=p_0(X)-X$; extend $g_\eta,h_\eta,G$ constantly outside their domains. Two shears and a swap yield the loader and its inverse,
+\[
+ (X,Y)\mapsto(q,p)=(g_\eta(X)+Y,X+h_\eta(g_\eta(X)+Y)),\qquad
+ (q,p)\mapsto(p-h_\eta(q),q-g_\eta(p-h_\eta(q))),
+\]
+which invert each other globally, even outside the affine pieces. We feed $(X,Y)=(Q_n x,\epsilon y)$ into the loader.
+
+\paragraph{Step 2: make every active bit read stable.}
+Fix $\gamma$ and the finitely many reader neighborhoods, letting $\zeta>0$ be their smallest radius (or $\zeta=1$ if there are no passes). Choose $\eta P_n<\zeta/4$ and, when adjacent rows exist, $\eta P_n<\min_i(Z_{i+1}-Z_i)$ so that the joins are increasing. On a given compact set, let $M_y$ bound $|y|$ and let $A_*$ bound all cumulative and intermediate normalized horizontal deposits apart from the marker (a fixed finite multiple of the sum of bit amplitudes suffices, since hats have modulus at most one and the intermediate update is at most twice the bit amplitude). Pick $\epsilon>0$ so that
+\[
+ \epsilon(M_y+A_*)<\min(\zeta/4,\eta\gamma/16),\qquad
+ \epsilon\operatorname{Lip}(h_\eta)M_y<\gamma/4.
+\]
+On a row interval $I_i$, the tilted code lies within $\eta P_n$ of its row base and its cumulative changes are at most $\epsilon(M_y+A_*)$. Whenever a write is active, the marker is constant, so these margins keep the marked argument inside its reader neighborhood both before and after the horizontal update. Induction therefore shows that every active ideal pass preserves phase and contributes \eqref{eq:deposit}, since for $v=\pm1$ its increment simplifies to
+\[
+ \epsilon\beta\{2H_\gamma(p+\lambda_r v)-H_\gamma(p+\lambda_r)-H_\gamma(p-\lambda_r)\}
+ =\epsilon\beta v[H_\gamma(p+\lambda_r)-H_\gamma(p-\lambda_r)] .
+\]
+On a transition the middle update vanishes by the zero band above, so the inverse reading and unmarking cancel and the static correction is zero. Since initially $|p-p_0|\le\epsilon\operatorname{Lip}(h_\eta)M_y<\gamma/4$, all joins and points within $\gamma/4$ of row ends remain inactive throughout.
+
+\paragraph{Step 3: unload without crossing a breakpoint.}
+Every other point $X$ lies at least $\gamma/4$ from both ends of its row interval. Its initial and final unmarked codes stay within $\epsilon(M_y+A_*)<\eta\gamma/16$ of $g_\eta(X)$, which is at least $\eta\gamma/4$ from the endpoints of its code interval, so both codes lie on the same affine piece of $h_\eta$ of slope $k_i=(\sigma_i-1)/\eta$. If the total horizontal deposit is $\epsilon A_{\mathrm{dep}}$, the first unloaded coordinate is $X'=X-k_i\epsilon A_{\mathrm{dep}}$, with $|X'-X|\le2\epsilon A_*/\eta<\gamma/8$; hence $X'$ stays in the same row interval, $g_\eta(X')-g_\eta(X)=\eta(X'-X)$, and substituting yields
+\begin{equation}\label{eq:unload}
+ X'=X-k_i\epsilon A_{\mathrm{dep}},\qquad Y'/\epsilon=y+\sigma_iA_{\mathrm{dep}}.
+\end{equation}
+Thus a horizontal deposit $+\epsilon A$ writes $+A$ on a rising row and $-A$ on a falling row, while at inactive points the loader and unloader are exact inverses.
+
+\paragraph{Step 4: take the limits in order.}
+With $\gamma$ and then $\eta$ fixed as above, the normalized deposit on each row is a sum of signed hat differences glued by zero across block ends, with Lipschitz constant at most $\sum_{\rm passes}2|\beta|/(\ell_r-\gamma)$, so replacing $p$ by $p_0$ incurs at most this sum times $\epsilon\operatorname{Lip}(h_\eta)M_y$; on joins the deposit is zero. Letting $\epsilon\downarrow0$, equation~\eqref{eq:unload} also sends $X'\to X$ uniformly, allowing us to add $G(X')$ after rescaling. Next let $\gamma\downarrow0$: each normalized hat changes by at most $\gamma/\ell_r$, and the weighted sum is finite. For each fixed choice of parameters we finally take physical accuracies from outer word to inner word as in Section~\ref{sec:fold}, proving the cost bound on every compact subset of $[0,1]\times\R$.
+
+\section{Borrowing a register without losing its value}\label{app:registers}
+This appendix carries out the two in-place tasks of Section~\ref{sec:many}: writing the carriers before decoding and evaluating the decoding identity without overwriting another output. We fix shifts and transition widths first, then scratch scales, and finally physical accuracies from outer to inner (using the same rule for nested folds). Because inverse scratch scaling is affine, it does not enlarge the periodic reading range, so the finitely many periodic calls use arguments $O_{\Cscalar}(N^4+1)$.
+
+\paragraph{Writing the three carriers.}
+To write $a_i$ from $a_i=0$ without losing another coordinate, borrow another non-input register $v$ and apply
+\[
+ v\gets\delta v+U_i(t),\quad
+ a_i\gets a_i+U_i(t)+r_*(t)-g_\omega(v),\quad
+ v\gets(v-U_i(t))/\delta .
+\]
+Two scaled scalar shears ($s_i,s_m$) and affine terms add $U_i+r_*$, while a periodic shear subtracts $g_\omega(v)$. Ideal shears restore $v$ exactly, so finite realizations need only converge to this restoration, and the write error is at most $\operatorname{Lip}(g_\omega)\delta\sup|v|$, vanishing on compacts at fixed cost even for $m=4$.
+
+\paragraph{Reading the two distances and restoring the first carrier.}
+Starting with $y=t$, shift $a_1$ by $-l_*,l_*-u_*,u_*$, adding $(B_*/2)d(a_1)$ to $y$ after the first shift and subtracting it after the second, then add $(B_*/2)(b_*+c_*)-B_*/4$. Putting $v_*=(c_*-b_*)_+$ gives $l_*=c_*-v_*$ and $u_*=b_*+v_*$. Terms in $b_*,c_*$ are periodic shears; for $v_*$, borrow $y$ via $y\gets\delta y+c_*-b_*$, add the needed multiple of $(y)_+$, and undo the scratch change. Since $0\le d\le1/2$, we have $|y|\le1+B_*/4$ before each borrowing, so each positive-part reading errs by at most $\delta(1+B_*/4)$ despite updates to $y$. The coefficients $1,-2,1$ bound errors in the shifted inputs and restored $a_1$ by $1,3,4$ times this quantity; since $d$ is $1$-Lipschitz, the extra error in $y$ is at most $2B_*\delta(1+B_*/4)$. Exact residues are needed only for ideal carriers: a write error $e$ in maximum norm changes $b_*,c_*,l_*,u_*$ by at most $e$, hence the right side of \eqref{eq:decoder} by at most $6e$ and $y$ by at most $3B_*e$. Ideal shifts cancel identically, while these bounds (not exact cancellation) yield convergence to $y=s_m(t)$ by \eqref{eq:decoder}. Rescaling by $h_N(a_i+\gamma_i)$ finishes the remaining outputs.
+
+
+\section{The planar width obstruction: the degeneracies}\label{app:crossing}
+The two-output lower bound in Section~\ref{sec:lower} contrasts a stable transverse self-intersection with curves approximable by embedded arcs. Below we fill in the neighborhood and perturbation arguments, including degenerate layers.
+
+\paragraph{A stable double point.} Set $t_-=1/3,t_+=2/3$, $u(t)=(t-t_-)(t-t_+)$, and $f(t)=\lambda_0(u(t),tu(t))$ with fixed $\lambda_0>0$ small enough that $f\in\B^2$. Since $f$ has a transverse double point at $t_-,t_+$, the matrix $A_0=[f'(t_-),-f'(t_+)]$ is invertible, and on a sufficiently small square $[-r_0,r_0]^2$ (with disjoint parameter intervals around $t_-$ and $t_+$) we have
+\[
+ \|A_0^{-1}(f(t_-+s)-f(t_++t))-(s,t)\|_\infty<r_0/3 .
+\]
+For every sufficiently close continuous curve, replacing $f$ by that curve leaves the left-hand side strictly below $2r_0/3$. The resulting map therefore takes strictly opposite signs in each coordinate on the corresponding opposite faces of $[-r_0,r_0]^2$, so the planar Poincar\'e--Miranda theorem guarantees a double point. Thus an entire uniform neighborhood of $f$ contains no embedded arcs.
+
+\paragraph{Approximation by embedded arcs.} Conversely, every curve realized by a leaky network of width at most two is a uniform limit of embedded arcs. With no hidden layer, the affine $2\times1$ output column gives $t\mapsto vt+d_0$, which is an embedding whenever $v\ne0$ (and a limit of such maps if $v=0$). Otherwise, we pad every hidden layer to width two with zero coordinates and perturb the first column to be nonzero and each subsequent square matrix (including the output layer) to be invertible. Because the leaky activation is a homeomorphism, the perturbed network embeds the interval, and parameter continuity at fixed depth yields uniform convergence (including singular cases). Together, these establish the fixed positive error bound.
+
+\section{The fixed-width rate lower bound}\label{app:rate}
+We prove part~(c) of Theorem~\ref{thm:leaky}. For each integer $N\ge1$ there is $c_N>0$ such that for every
+$0\le\alpha<1$ and integer $L\ge1$ some $f\in\B$ satisfies
+$\|g-f\|_\infty\ge c_N \rate{L}$ for every scalar-output network $g$ of
+hidden width at most $N$ and hidden depth at most $L$.
+
+\noindent\textbf{Sign bound (cf. Warren~\cite{warren}).}
+For ${M_{\rm p}},{d_{\rm p}},{P_{\rm p}}\ge1$, the weak binary signs (zero counted as positive) of real polynomials $q_1,\ldots,q_{M_{\rm p}}$ of degree at most ${d_{\rm p}}$ on $\R^{P_{\rm p}}$ number at most $(2{M_{\rm p}}{d_{\rm p}}+3)^{P_{\rm p}}$.
+
+To see this, pick one witness point for each realizable sign vector and shift all polynomials by the same tiny positive constant so that their weak signs stay unchanged while every value at every witness becomes nonzero. Writing $F$ for the product of the shifted polynomials, choose $R>0$ so that all witnesses satisfy $\|x\|_2<R$, set $Q=F^2(R^2-\sum_j X_j^2)$ and $e={M_{\rm p}}{d_{\rm p}}+2$, and define $H=Q-\delta\sum_j X_j^{2e}$ with $\delta>0$ small enough that $H>0$ at every witness. For each sign vector, maximize $H$ on the closed cube $[-R,R]^{P_{\rm p}}$ subject to its shifted weak sign inequalities. Because the maximum is strictly positive, we have $F\ne0$ and $\|x\|_2<R$, so the maximizer is an unconstrained local maximum inside that strict sign region. Distinct sign vectors yield distinct maximizers, each satisfying
+\[
+ x_j^{2e-1}=(2e\delta)^{-1}\partial_j Q(x).
+\]
+Since the right-hand side has total degree $<d=2e-1$, degree induction (replacing any factor $X_j^d$ by the right-hand side) shows that evaluations on these finitely many points are spanned by monomials with every exponent $<d$. On the other hand, every function on the chosen points is realized by a polynomial (for each point's indicator, take the product over all other points of an affine function equal to one there and zero at the other point), so comparing dimensions bounds the number of maximizers by $d^{P_{\rm p}}$.
+
+The weak binary sign bound is formalized in Lean. Applying it to the doubled family $q_i,-q_i$ distinguishes negative, zero and positive values, and gives at most $(4{M_{\rm p}}{d_{\rm p}}+3)^{P_{\rm p}}\le(C{M_{\rm p}}{d_{\rm p}})^{C{P_{\rm p}}}$ ternary sign vectors for an absolute constant $C\ge2$.
+
+\emph{Idea.} Enumerating all formal activation histories yields an exponential list, yet the sign bound takes its logarithm and multiplies only by $P_{\rm p}$, leaving $O_N(L^2)$ bits that $K_{\rm s}=AL^2$ samples overwhelm.
+
+\paragraph{Step 1: enumerate sign histories.} Fix $N,\alpha,L$, and on a given architecture let $U\le NL$ be the number of hidden gates and ${P_{\rm p}}\le 2(N+1)^2L$ the number of scalar affine coefficients (including biases and the output). Fix ${K_{\rm s}}$ input points. For each point and each of the $2^U$ masks, replace every activation by $t\mapsto t$ or $t\mapsto\alpha t$ as prescribed by the mask, and record all preactivations and the output. Because each affine layer raises the degree in the parameters by at most one and a fixed linear branch preserves degree, this yields at most ${M_{\rm p}}={K_{\rm s}}(U+1)2^U$ polynomials in the ${P_{\rm p}}$ parameters of degree at most ${d_{\rm p}}=L+1$. Their signs determine the true output sign at every point: selecting the identity branch when a preactivation is nonnegative and the $\alpha$-branch otherwise works recursively, since at each gate all completions of the chosen prefix produce the same preactivation (settling ties and singular weights automatically).
+
+\paragraph{Step 2: choose enough sample points.} By the ternary sign bound above, each architecture contributes at most $(C{M_{\rm p}}{d_{\rm p}})^{C{P_{\rm p}}}$ sign tables, and there are at most $(2(N+1))^L$ width lists (including empty lists and zero widths). Hence for ${K_{\rm s}}=AL^2$ with integer $A\ge1$, the base-two logarithm of the number of realizable output sign patterns satisfies
+\[
+ L\log_2(2(N+1))+2C(N+1)^2L\log_2\!\big(CAL^2(NL+1)2^{NL}(L+1)\big)
+ \le B_N(1+\log_2 A)L^2,
+\]
+where $B_N$ is independent of $A,\alpha,L$ (using $\log_2(L+1)\le L$). Choosing $A=A_N$ with $A>B_N(1+\log_2 A)$ ensures that fewer than $2^{K_{\rm s}}$ sign patterns occur.
+
+\paragraph{Step 3: realize the missing signs by smooth bumps.} Place the samples at the cell midpoints $x_j=(j+1/2)/{K_{\rm s}}$ ($0\le j<{K_{\rm s}}$), and define $\psi(t)=[t(1-t)]^3/2$ on $[0,1]$ and zero elsewhere. Both $\psi$ and its first two derivatives vanish at the endpoints, and writing $u=t(1-t)$ (so $0\le u\le1/4$, $|u'|\le1$, and $|\psi''|\le3u+3u^2\le15/16$) verifies that all three supremum norms are at most one. For a missing sign vector $s\in\{-1,1\}^{K_{\rm s}}$, the function $f(x)={K_{\rm s}}^{-2}\sum_{j=0}^{{K_{\rm s}}-1}s_j\psi({K_{\rm s}}x-j)$ lies in $\B$ by disjointness of cell interiors and the endpoint conditions, and satisfies $f(x_j)=s_j/(128{K_{\rm s}}^2)$. Every network disagrees with $s$ at some midpoint, incurring error at least $1/(128{K_{\rm s}}^2)$, so we may take $c_N=1/(128A_N^2)$.\hfill$\square$
+
+\section{A lower bound at ReLU width two}\label{app:relu2}
+\begin{thm}\sloppy
+There is an absolute $c>0$ such that for every integer $L\ge1$ some
+$f\in C^2[0,1]$, $\max_{0\le j\le2}\|f^{(j)}\|_\infty\le1$,
+satisfies $\|f-\phi\|_\infty \ge \allowbreak c\reluSlow{L}$ for every scalar ReLU network with at most $L$ hidden layers of width at most two. In particular the lower bound is $c'\reluSlowSimple{L}$ for some absolute $c'>0$.
+\end{thm}
+\noindent\textbf{Idea.} We test networks against an increasing baseline perturbed by independent small plateaux. Repeated hidden states force nearby inputs, so subdividing the supporting lines into a plane graph and keeping only last exits leaves a simple path on which surviving samples stay ordered. In blocks of layers, one polynomial sign test locates first resets onto an axis; later gates cut each active line at most once.
+
+\subsection{Short deletions: keep a simple arc}
+We erase loops while charging only a short input interval to each vertex. Set $z_0(x)=(x,0)$ and $z_j=[A_jz_{j-1}]_+$ with affine $A_j$, padding widths by zeros and appending identity gates on nonnegative states for exactly $L$ layers (using $[x]_+=x$ at depth zero). Assume $f'\ge1/5$ and $\|f-\phi\|_\infty<\eps<1/10$. Equal states give equal outputs, so every fiber of $z_j$ has diameter $<10\eps$ and endpoint states differ. States at level $j$ lie on $2j+1$ parametrized supports: the initial line and the two axes born at each layer, propagated through unclipped affine maps (after the last nonpositive gate, or the initial line if none occurred), with zero direction encoding a point.
+
+\paragraph{Draw the graph before tracing the curve.}
+Start with the oriented input segment $S_0$, and assume inductively that $S_{j-1}$ is simple with true endpoint states and all corners at nonparallel support intersections. Split each maximal straight edge of $S_{j-1}$ at the isolated zeros of the two preactivations restricted to its support (a gate that vanishes identically supplies a sign but no cut); each resulting \emph{primitive} maps affinely to a segment or a point. To place all these images on one plane graph whose size does not depend on how often edges are retraced, we list (i) the current true endpoints, point supports, and intersections of nonparallel current supports, and (ii) all four masked affine images of the old true endpoints, old nonparallel support intersections, and isolated old support/gate intersections. Identifying equal vertices and coincident lines and splitting every line at \emph{every} listed vertex on it (including point supports) ensures that collinear overlaps share the same elementary edges while noncollinear edges meet only at vertices. Because the vertex list depends only on the supports, there are $O((j+1)^2)$ vertices, and tracing the primitive images in input order yields a finite vertex word $v_0,\ldots,v_n$ of elementary edges (repeating a vertex on constant traversals).
+
+\paragraph{Keep last exits.}
+To extract a simple path from $v_0,\ldots,v_n$, whenever we arrive at index $i$ we jump to $h=\max\{r\ge i:v_r=v_i\}$; if $h<n$, we keep the edge from $h$ to $h+1$ and continue at $i=h+1$, stopping once $h=n$. No kept vertex can recur after its last exit, so the resulting path $S_j$ is simple. Merging consecutive collinear edges produces maximal edges whose ends are the true endpoints and whose genuine corners are nonparallel support intersections, completing the induction.
+
+\paragraph{Charge an input interval to a vertex, not to a crossing.}
+For every listed vertex $v$ we discard the closed hull of its nonempty \emph{true} fiber $z_j^{-1}(v)$ (including singletons). Marking the true points of still-uncharged inputs $x$ on the arc in input order, we maintain the invariant that at each mark the prefix and suffix arcs lie in $z_j([0,x])$ and $z_j([x,1])$, respectively. This holds initially. For a still-uncharged $x$ at the next layer, its old mark is no listed vertex (old hulls remain charged; the hulls of the two new endpoint states contain $0$ and $1$, so $x$ is neither), and applying the layer carries both inclusions forward. Because its image avoids all listed vertices, we mark its occurrence inside a nonconstant elementary-edge traversal. A last-exit jump cannot swallow this occurrence: doing so would leave a single vertex on both sides of the mark, and the prefix and suffix inclusions would then produce true visits bracketing $x$, contradicting survival. Hence the occurrence survives with its prefix and suffix inside the corresponding walk portions, preserving both inclusions; because occurrences stay ordered and each traversal is injective, the marks remain in input order. Summing over all layers, the $O(L^3)$ charged hulls have total length $O(L^3\eps)$ even if they overlap, and survivors avoid isolated cuts because their images are listed.
+
+\subsection{Histories and edge transport}
+We encode the graph and path combinatorially (as \emph{ordered lists}, not metric coordinates or discarded hulls) to count geometric histories independently of samples.
+
+\paragraph{One fixed sign table.}
+Condition on the two endpoint mask sequences ($\le4^{2L}$ choices). The true endpoints and all support bases and directions then have polynomial coordinates of degree $O(L)$ in $P_{\rm p}\le6L+3$ parameters. Forming the slots listed above directly from these data (intersecting lines by a homogeneous cross product and applying one affine matrix for each masked image), the following rules decode all equality cases.
+
+{\small\noindent\begin{tabular}{@{}p{.18\linewidth}@{\hspace{.025\linewidth}}p{.79\linewidth}@{}}
+\toprule
+Object & Sign test and action\\
+\midrule
+Support & For base $b$ and direction $d$, first test $d=0$ coordinatewise: keep $b$ as a point, never a line. For two lines test $\det(d,d')$ first. If zero, $\det(b'-b,d)=0$ means the same line; otherwise they are disjoint. Neither pair yields an intersection slot.\\[2pt]
+Gate on a line & For $g(z)=a\cdot z+c$, test $a\cdot d$. If zero, $g(b)$ gives a constant sign (including zero), with no isolated cut; otherwise list the unique root. Opposite endpoint signs cut an old edge there; an endpoint zero adds no interior cut.\\[2pt]
+Finite points & For $(X,Y,W)$ discard an intersection slot with $W=0$ before division. Compare abscissae by the sign of $XW'-X'W$ times the signs of $W,W'$; likewise for ordinates, including comparison with zero. Two coordinate ties identify one vertex. Read the gate signs at an old point from its listed all-active image.\\[2pt]
+Segments & Three finite points are collinear iff their homogeneous determinant vanishes. On $[p,q]$, $p\ne q$, keep precisely the collinear points between its ends in lexicographic order. A collinear overlap starts and ends at existing segment endpoints; use the same subdivision in both traversals. Equal ends give a wait.\\
+\bottomrule
+\end{tabular}\par}
+
+Listing the resulting edges along each primitive's direction determines the vertex word, its last exits, and its collinear mergers; only true endpoints and nonparallel support intersections name the new maximal-edge ends, so auxiliary trim expressions are not propagated. At layer $j$, triples of $O((j+1)^2)$ points give $O((j+1)^6)$ tests, all of degree $O(L)$ from the fixed-size determinants above. By Appendix~\ref{app:rate}, $M_{\rm p}$ degree-$d_{\rm p}$ polynomials in $P_{\rm p}$ parameters yield at most $(C(1+M_{\rm p}d_{\rm p}))^{CP_{\rm p}}$ ternary sign lists; summing over all layers gives $O((L+1)^7)$ tests and $\exp(O(L\log(L+2)))$ histories (including the endpoint masks), independently of any samples.
+
+\paragraph{Transport labels without tracking a sample's coordinates.}
+On an old maximal edge, a pair of gate signs picks out a single interval, point, or empty set, and isolated cuts and constant images have already been discarded. The elementary-edge occurrences (atoms) coming from one primitive form a contiguous block in the original word; since last exits retain a subsequence in input order, the surviving atoms of that block remain consecutive and collinear, so they merge into a single maximal edge if any survive. The history identifies that edge solely from the old edge and the gate signs. On any support line, distinct maximal-edge interiors are disjoint, so sorting edges by their smaller lexicographic endpoint (identifying equal candidate points) and ordering samples inside each edge by input order or its reverse (from its endpoints) recovers the line order, even when support labels coincide.
+
+\subsection{Count the signs and pack the targets}
+For a fixed geometric history, we count the signs read by surviving samples across blocks of layers. Before its first reset inside a block, a sample can be tested polynomially together with all other unreset samples; once reset, it sits on a known moving line, so later gates act as ordered cuts rather than independent polynomial tests.
+
+\paragraph{One polynomial test for each block.} Fix ${K_{\rm s}}$ ordered sample positions, thresholds, and a subset $G$ of indices required to survive. Divide the network into successive blocks of $k=\lceil\sqrt L\rceil$ layers, conditioning on all earlier masks on $G$ and carrying each sample's edge label at block entry (initially the single input edge). Entry coordinates are fixed polynomials of degree at most $L$. For every sample and every layer in the block, list the two preactivations computed as if all earlier gates of the block were positive; these $\le 2{K_{\rm s}}k$ polynomials have degree $O(L)$, so a single sign count costing $\exp(O(L\log({K_{\rm s}}+L+2)))$ determines every sample's signs up to and including its first nonpositive gate (or across the whole block if none occurs). Up through that reset, edge transport propagates the sample's edge label from its known entry edge.
+
+\paragraph{After a reset, use ordered cuts.} At each subsequent layer of the block, the already-reset samples lie on at most $2k$ lines (each coming from a last reset to an axis of this block, followed by affine propagation), with their labels and edges known inductively. Each of the two affine gates cuts each ordered line list at most once, producing at most $4({K_{\rm s}}+1)$ ternary patterns (including constants). Edge transport then gives the next edge for every sample (whether read from the polynomial list or an ordered cut), supplying the entry edges for the next block at extra cost $\exp(O(k^2\log({K_{\rm s}}+2)))$.
+
+\paragraph{Multiply the block counts.} Including one final polynomial sign count for the output thresholds, the total number of patterns on $G$ is bounded by
+\[
+ \mathcal N=\exp\big(C_0 L^{3/2}\log({K_{\rm s}}+L+2)\big).
+\]
+
+\paragraph{Build independent smooth plateaux.} Set $q(t)=6t^5-15t^4+10t^3$, and form a $C^2$ bump $\psi$ equal to $q(4t)$ on the first quarter of $[0,1]$, $1$ on the middle half, its reflection on the last quarter, and zero outside. From $q'=30t^2(1-t)^2$ and $q''=60t(1-t)(1-2t)$ we obtain $0\le\psi\le1$, $|\psi'|\le8$, and $|\psi''|\le240$. We take $a=10^{-3}$ and set
+\[
+ f_\omega(x)=(1+x)/4+a{K_{\rm s}}^{-2}\sum_{i=0}^{{K_{\rm s}}-1}\omega_i\psi({K_{\rm s}}x-i),\qquad \omega_i=\pm1.
+\]
+Then all three norm bounds hold and $f'_\omega\ge1/5$.
+
+\paragraph{Choose a common sample offset.} Suppose every sign word $\omega$ is approximated to error $<\eps=a/(4{K_{\rm s}}^2)$, and let ${J_{\rm del}}=\lceil C_1 L^3\rceil$ bound the number of recorded intervals and singletons. On plateau $i$, place ${J_{\rm del}}$ candidate points $x_{i,r}=(i+1/4+(r+1/2)/(2{J_{\rm del}}))/{K_{\rm s}}$ ($0\le r<{J_{\rm del}}$); all ${K_{\rm s}}{J_{\rm del}}$ points are separated by at least $1/(2{K_{\rm s}}{J_{\rm del}})$, so an interval of length $e$ hits at most $1+2{K_{\rm s}}{J_{\rm del}}e$ of them. For each word, summing over the deleted intervals and averaging over $r$ yields an offset with at most $t=\lceil1+C_2L^3/{K_{\rm s}}\rceil$ bad points; by pigeonhole, at least $2^{K_{\rm s}}/{J_{\rm del}}$ words share the same offset. Because the affine baseline reads the word on surviving points, choosing the bad positions and their signs gives
+\[
+ 2^{K_{\rm s}}/{J_{\rm del}}\le \mathcal N\sum_{d=0}^{\min(t,{K_{\rm s}})}\binom {K_{\rm s}}d2^d.
+\]
+
+\paragraph{Entropy contradiction.} Choose ${K_{\rm s}}=\lceil H L^{3/2}\log(L+2)\rceil$. Uniformly in $L\ge1$, we have $(\log {J_{\rm del}}+\log \mathcal N)/{K_{\rm s}}=O((1+\log H)/H)$ and $t/{K_{\rm s}}=O(H^{-2}+H^{-1})$. Whenever $t/{K_{\rm s}}\le1/2$, the binomial theorem bounds the logarithm of the sum divided by ${K_{\rm s}}$ by $h(t/{K_{\rm s}})+(t/{K_{\rm s}})\log 2$, where $h(p)=-p\log p-(1-p)\log(1-p)$. Taking a sufficiently large absolute constant $H$ contradicts the displayed inequality for every $L\ge1$, so some word incurs error at least $a/(4{K_{\rm s}}^2)$ against every network. Since $\log^2(L+2)=O(\sqrt L)$, both stated rates follow.\hfill$\square$
+
+
+\section{The formal statements}\label{app:lean}
+
+Table~\ref{tab:lean} lists the Lean declarations corresponding to the
+selected approximation and simulation statements in its first column.
+Unqualified names belong to the namespace \texttt{CriticalWidth}. A network
+is a finite, dimension-compatible chain of real affine maps with coordinatewise
+activation after each hidden affine map and no activation after the final
+readout. Its depth counts hidden layers, possibly zero, and its real weights
+and biases are unrestricted. The target functions are defined on the real
+line, but their smoothness and size conditions apply only on $[0,1]$: they
+are twice continuously differentiable there with one-sided derivatives at
+the endpoints, and the function and its first two derivatives are each
+bounded by one in absolute value. For a vector target these conditions apply
+to each scalar coordinate separately. For the approximation upper bounds every
+hidden layer has exactly the stated width; for the lower bounds every
+hidden layer has at most that width. Both width conditions hold vacuously
+when there are no hidden layers. Under these conventions, none of the eight
+listed declarations imposes an additional restriction on the parameters of
+its corresponding paper statement. Their Lean axiom reports list only
+\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{ll}
+\toprule
+result in this paper & Lean theorem\\
+\midrule
+Theorem~\ref{thm:leaky}(a), (b) & \texttt{critical\_width}, first and second part\\
+Theorem~\ref{thm:leaky}(c) & \texttt{CWL.rate\_lower}\\
+Theorem~\ref{thm:relu}, width three, with $C=\CReLU$ & \texttt{relu\_three}\\
+Theorem~\ref{thm:relu}, width two & \texttt{relu\_width\_two\_sharp}\\
+one extra ReLU neuron, exact on compact sets & \texttt{CW4.Net.relu\_sim}\\
+rate $\rate{L}$ for ReLU at width $w(m)+1$ & \texttt{critical\_width\_relu}\\
+constant $\CwidthTwo$ for leaky ReLU and $m=1$ & \texttt{upper\_one}\\
+constant $\Cmany$ for leaky ReLU and $m\ge4$ & \texttt{leaky\_many}\\
+\bottomrule
+\end{tabular}
+\caption{Selected main statements and their Lean declarations.}
+\label{tab:lean}
+\end{table}
+
+\paragraph{Declaration of generative AI use.}
+OpenAI Codex was used to develop and check arguments and to write the Lean formalization. The authors take full responsibility for the content.
+
+\clearpage
+\begin{thebibliography}{99}\small\setlength{\itemsep}{1pt}
+\bibitem{cai} Y.~Cai. Achieve the minimum width of neural networks for universal approximation. ICLR 2023. arXiv:2209.11395.
+\bibitem{dhm} R.~DeVore, R.~Howard, C.~Micchelli. Optimal nonlinear approximation. \emph{Manuscripta Math.} 63 (1989), 469--478.
+\bibitem{exactrelu} On the Exact Minimum Width for Universal Approximation with Deep ReLU Networks. ICLR 2027. \href{https://openreview.net/forum?id=6u5kT1Kl0o}{OpenReview}, read as an anonymous submission.
+\bibitem{hanin} B. Hanin, Universal Function Approximation by Deep Neural Nets with Bounded Width and ReLU Activations, \href{https://doi.org/10.3390/math7100992}{\emph{Mathematics} 7(10), 992} (2019).
+\bibitem{hs} B. Hanin, M. Sellke, Approximating Continuous Functions by ReLU Nets of Minimal Width, \href{https://arxiv.org/abs/1710.11278v2}{arXiv:1710.11278} (2017; v2 2018).
+\bibitem{hwang} G. Hwang, Minimum Width for Deep, Narrow MLP: A Diffeomorphism Approach, \href{https://arxiv.org/abs/2308.15873v2}{arXiv:2308.15873v2} (2023); NeurIPS 38 (2025).
+\bibitem{hz} M.~Hernandez, E.~Zuazua. Quantitative universal approximation and statistical estimation with narrow ReLU networks. arXiv:2612.08525.
+\bibitem{kim} N. Kim, C. Min, S. Park, Minimum width for universal approximation using ReLU networks on compact domain, \href{https://proceedings.iclr.cc/paper_files/paper/2024/file/0d61c5f5ef91e7e8a091b7b8f72b853c-Paper-Conference.pdf}{ICLR (2024)}.
+\bibitem{li} L. Li, Y. Duan, G. Ji, Y. Cai, Minimum Width of Leaky-ReLU Neural Networks for Uniform Universal Approximation, ICML (2023); corrected \href{https://arxiv.org/abs/2305.18460v3}{arXiv:2305.18460v3} (2024).
+\bibitem{liu} C. Liu, M. Chen, ReLU Network with Width $d+O(1)$ Can Achieve Optimal Approximation Rate, \href{https://proceedings.mlr.press/v235/liu24g.html}{ICML, PMLR 235}, 30755--30788 (2024).
+\bibitem{lozi} R. Lozi, Un attracteur \'etrange (?) du type attracteur de H\'enon, \emph{J. Phys. Colloques} 39(C5), C5-9--C5-10 (1978), \href{https://doi.org/10.1051/jphyscol:1978505}{doi:10.1051/jphyscol:1978505}.
+\bibitem{lu} J. Lu, Z. Shen, H. Yang, S. Zhang, Deep Network Approximation for Smooth Functions, \emph{SIAM J. Math. Anal.} 53(5), 5465--5506 (2021); \href{https://arxiv.org/abs/2001.03040v8}{arXiv:2001.03040v8}.
+\bibitem{nagler} T.~Nagler. Optimal approximation of smooth functions by ReLU neural networks. arXiv:2610.22693.
+\bibitem{park} S. Park, C. Yun, J. Lee, J. Shin, Minimum Width for Universal Approximation, ICLR (2021); \href{https://arxiv.org/abs/2006.08859v1}{arXiv:2006.08859v1}.
+\bibitem{rochau} D. Rochau, R. Chan, H. Gottschalk, New advances in universal approximation with neural networks of minimal width, \href{https://arxiv.org/abs/2411.08735v3}{arXiv:2411.08735v3} (2025).
+\bibitem{siegel} J. W. Siegel, Optimal Approximation Rates for Deep ReLU Neural Networks on Sobolev and Besov Spaces, \href{https://jmlr.org/papers/v24/23-0025.html}{\emph{JMLR} 24(357)}, 1--52 (2023).
+\bibitem{telgarsky} M.~Telgarsky. Benefits of depth in neural networks. COLT 2016. arXiv:1602.04485.
+\bibitem{warren} H. E. Warren, Lower bounds for approximation by nonlinear manifolds, \emph{Trans. AMS} 133, 167--178 (1968), \href{https://doi.org/10.2307/1994937}{doi:10.2307/1994937}.
+\bibitem{yang} Y. Yang, On the optimal approximation of Sobolev and Besov functions using deep ReLU neural networks, \href{https://arxiv.org/abs/2409.00901v3}{arXiv:2409.00901v3} (2025).
+\bibitem{yz} D.~Yarotsky, A.~Zhevnerchuk. The phase diagram of approximation rates for deep neural networks. NeurIPS 2020. arXiv:1906.09477.
+\bibitem{zhu} A. Zhu, P. Jin, Y. Tang, Approximation capabilities of measure-preserving neural networks, \emph{Neural Networks} 147, 72--80 (2022); \href{https://arxiv.org/abs/2106.10911v2}{arXiv:2106.10911v2}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,8 @@
+Salted SHA-256 Authorship Commitment
+====================================
+
+SHA256(preimage) = 88b139494684ebaa93ef1c40f08674b8e8d19089f1441f82d6fb9ec7daa830b2
+SHA256(SHA256SUMS.txt) = 2ce94ab0ff90a4b9a0f862f8260d0856f6bbad3c73eeafff5f243bb41a99ee7a
+
+The preimage binds the digest of timestamps/SHA256SUMS.txt to the author
+identity string and a random salt held privately offline.

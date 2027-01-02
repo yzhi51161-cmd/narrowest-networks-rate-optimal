@@ -1,0 +1,22 @@
+name = "critical_width"
+version = "1.2.0"
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.24.0"
+[[lean_lib]]
+name = "CW2"
+[[lean_lib]]
+name = "CW4"
+[[lean_lib]]
+name = "CWL"
+[[lean_lib]]
+name = "CW3"
+[[lean_lib]]
+name = "Merge"
+[[lean_lib]]
+name = "CriticalWidth"
+[[lean_lib]]
+name = "CriticalWidthReLU"
+[[lean_lib]]
+name = "CriticalWidthFinal"
