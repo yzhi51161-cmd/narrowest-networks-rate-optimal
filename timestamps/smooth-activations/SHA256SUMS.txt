@@ -1,0 +1,2 @@
+8c726f71e7bfd39e62eeba790ec0f6ca146b4708612678c2b5710f69edf2962d  notes/smooth-activations/rates.tex
+5c3bfba7f0859e529f79e7c90b5ed0a935cc82537b947e2749ee21c68a20c754  notes/smooth-activations/rates.pdf

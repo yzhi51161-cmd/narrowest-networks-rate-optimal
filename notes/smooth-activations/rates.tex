@@ -1,0 +1,983 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage{xcolor}
+\definecolor{ink}{RGB}{18,66,104}
+\usepackage[colorlinks=true,allcolors=ink,bookmarksnumbered=true]{hyperref}
+\hypersetup{pdftitle={Approximation rates at narrow widths for smooth activations and univariate inputs},pdfauthor={}}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{cor}[thm]{Corollary}
+\theoremstyle{definition}
+\newtheorem{question}[thm]{Question}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\B}{\mathcal B}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\norm}[1]{\lVert#1\rVert_\infty}
+\newcommand{\Lip}{\operatorname{Lip}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\spn}{\operatorname{sp}}
+\newcommand{\gates}{\mathcal G}
+\newcommand{\Q}{\mathcal Q}
+\newcommand{\half}{\tfrac12}
+\newcommand{\link}[2]{\href{#1}{\emph{#2}}}
+\allowdisplaybreaks[2]
+\setlength{\emergencystretch}{1.4em}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+\title{Approximation rates at narrow widths\\for smooth activations and univariate inputs}
+\author{}
+\date{January 2027}
+\begin{document}
+\maketitle
+\begin{abstract}
+A width-two network can add a function of one coordinate to the other while keeping the first coordinate available for later use. We show how to add a hinge in bounded depth with unit ELU, Softplus, SiLU or exact GELU. This transfers a uniform error bound of order $L^{-4}$ on the univariate $C^2$ unit ball to these activations at depth $L$. A second construction for continuous activations needs only a second-order expansion at one point with nonzero linear and quadratic terms. It extends the upper bound to logistic and tanh. For continuous semialgebraic activations with this expansion we obtain matching upper and lower bounds. For ELU, Softplus, SiLU and GELU we prove an unrestricted lower bound of order $L^{-8}$. A stronger obstruction under a bound on amplification leaves only a logarithmic gap for weights of size $\exp(\operatorname{poly}(L))$. For planar outputs at width two, SiLU and GELU admit uniform approximation, but the uniform fourth power fails on the full ball.
+\end{abstract}
+
+\noindent\textbf{Status.} This is a first version. The results are not formalized in Lean and have not been peer reviewed.
+
+\section{Results and scope}\label{sec:main}
+A fine mesh of $L^2$ intervals suffices for fourth-order accuracy in $L$ by linear interpolation. The difficulty is to use its data in only $L$ layers when even storing the input takes half of the available width. We give two ways of doing so. The first preserves a piecewise linear interpolating scheme from \cite{comp}. The second builds a polynomial and reads many local coefficients from a short list of real numbers.
+
+An ordinary network alternates affine maps and a fixed coordinatewise activation $\sigma$, ending with an affine map. Depth counts hidden layers, width is the largest hidden dimension, and there are no skip connections. Depth zero is allowed. Unless explicitly restricted, weights and biases are arbitrary real numbers. Write
+\[
+ \B_m=\{f\in C^2([0,1],\R^m):\max_{0\le j\le2}\norm{f^{(j)}}\le1\},
+ \quad
+ e_L(f)=\inf_N\norm{f-N},\qquad E_L=\sup_{f\in\B_m}e_L(f).
+\]
+The norm takes the maximum over coordinates and the supremum over inputs. The infimum uses width at most the specified $w$ and depth at most the positive integer $L$. Dependence on $\sigma,w,m$ is suppressed. All rates concern existence and imply no claim about training. A positive upper bound on an infimum gives an actual approximation at twice the bound. A zero infimum means arbitrarily accurate approximation.
+
+Put $x_+=\max(x,0)$ and let $\Phi,\phi$ be the standard normal distribution function and density. Our principal family $\gates$ consists of
+\[
+ \underbrace{\begin{cases}e^x-1&x<0,\\x&x\ge0\end{cases}}_{\text{unit ELU}},
+ \quad\underbrace{\log(1+e^x)}_{\text{Softplus}},
+ \quad\underbrace{x/(1+e^{-x})}_{\text{SiLU}},
+ \quad\underbrace{x\Phi(x)}_{\text{exact GELU}} .
+\]
+We use $w(1)=2$, $w(2)=3$, $w(3)=4$ and $w(m)=m$ for $m\ge4$. The entry $w(3)=4$ just retains a separate input coordinate.
+
+\begin{thm}[Uniform approximation]\label{thm:main}
+For every $m\ge1$ there is $C_m$ such that for every $\sigma\in\gates$, $L\ge1$ and $f\in\B_m$ a network of width at most $w(m)$ and depth at most $L$ has error at most $C_m L^{-4}$. In the scalar case there is also a continuous piecewise linear $s$ with this error whose shear $(x,y)\mapsto(x,y+s(x))$ on $[0,1]\times\R$ is a compact-uniform limit at width two and depth at most $L$.
+\end{thm}
+
+The same rates for values follow from a purely local hypothesis. For $s>0$ let $\B^s_m$ denote the coordinatewise unit ball with continuous derivatives through order $s$, each of sup norm at most one, for integral $s$. For $s=r+\beta$, $r\ge0$ integral and $0<\beta\le1$, we also consider the ball with derivatives through $r$ bounded by one and $\beta$-H\"older seminorm of the last derivative bounded by one, including this alternative at integer $s$. All bounds on derivatives include order zero.
+
+\begin{thm}[Polynomial approximation]\label{thm:jet}
+Suppose $\sigma$ is continuous and at some $a\in\R$ has the two-sided expansion
+\begin{equation}\label{eq:jet}
+ \sigma(a+z)=\sigma(a)+A z+B z^2+o(z^2),\qquad AB\ne0.
+\end{equation}
+For every $s>0$, $m\ge1$ and $L\ge1$, the error on $\B_m^s$ at width $w(m)$ is at most $C_{s,m} L^{-2s}$. For $m=1$ the approximating profile may be a polynomial whose shear is in the compact-uniform closure at this budget. The constants are independent of the particular expansion. If the graph of $\sigma$ is semialgebraic, the error at each fixed $w\ge w(m)$ is bounded below by $c_{\sigma,w,s}L^{-2s}$.
+\end{thm}
+
+\begin{table}[htbp]
+\centering
+\caption{Uniform errors on $\B_m$ with unrestricted real coefficients. A pair $(a,b)$ means $cL^{-a}\le E_L\le CL^{-b}$. A single $a$ means matching powers, with a lone $0$ denoting a constant obstruction. In $(a,0)$ we give only the zero-network upper bound. The starred lower bound is $cL^{-3}/\log^2(L+2)$. Constants may depend on the fixed gate and dimensions.}\label{tab:rates}
+\small
+\vspace{5pt}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+&\multicolumn{2}{c}{$m=1$}&\multicolumn{2}{c}{$m=2$}&\multicolumn{2}{c}{$m=3$}&$m\ge4$\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Activation & $w=1$&$w=2$&$w=2$&$w=3$&$w=3$&$w=4$&$w=m$\\
+\midrule
+Unit ELU &0&$(8,4)$&0&$(8,4)$&$(8,0)$&$(8,4)$&$(8,4)$\\
+Softplus &0&$(8,4)$&0&$(8,4)$&$(8,0)$&$(8,4)$&$(8,4)$\\
+SiLU &0&$(8,4)$&$(3,2)$&$(8,4)$&$(8,0)$&$(8,4)$&$(8,4)$\\
+Exact GELU &0&$(8,4)$&$(3,2)$&$(8,4)$&$(8,0)$&$(8,4)$&$(8,4)$\\
+Logistic &0&$(8,4)$&0&$(8,4)$&$(8,0)$&$(8,4)$&$(8,4)$\\
+$\tanh$ &0&$(8,4)$&0&$(8,4)$&$(8,0)$&$(8,4)$&$(8,4)$\\
+Squareplus &0&4&0&4&$(4,0)$&4&4\\
+\midrule
+Mish &0&$(8,4)$&$(3,2)$&$(8,4)$&$(8,0)$&$(8,4)$&$(8,4)$\\
+$x+\frac12(\sqrt{1+x^2}-1)$ &0&4&0&4&$(4,0)$&4&4\\
+SmeLU &0&4&0&4&$(4,0)$&4&4\\
+Hard-swish &0&4&$(3,0)$&4&$(4,0)$&4&4\\
+Clipped linear &0&$(3^*,2)$&0&$(4,2)$&$(4,0)$&$(4,2)$&$(4,0)$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Squareplus means $(x+\sqrt{x^2+4c})/2$, $c>0$. The comparison gates below the rule are treated in Appendix~\ref{app:sim}. Every nonaffine $C^2$ activation satisfies \eqref{eq:jet}, since the first derivative varies on an interval where the second derivative is nonzero. Unit ELU has such an interval below zero. At larger fixed widths the upper bounds at $w(m)$ persist by inclusion, and their paired lower bounds for the first seven gates persist by Theorem~\ref{thm:lower}. For $w<m$ an affine output confines the image to an affine subspace of dimension at most $w$ (or one for depth zero). A small multiple of $(t,\ldots,t^m)$ has $m+1$ affinely independent samples, a property stable under small perturbations. Thus for $m\ge2$ these smaller widths have a constant obstruction. At $m=w=3$ the general rate lower bounds below still hold, but we give no decaying upper bound there.
+
+\paragraph{Relation to previous work.}
+Qualitative density at bounded width for broad activation classes is established in \cite{deep}. The phase diagram in \cite{phase} relates smoothness to the number of parameters for piecewise polynomial gates and uses a sigmoid capacity bound to rule out certain faster rates. Here the number of parameters is linear in depth, and the width constraint affects which operations are possible. We use the hinge construction and three-coordinate decoding of \cite{comp}, whose leaky rectifier result includes a matching lower bound. That lower bound does not transfer by simulation. For $\gates$, the fourth power in Table~\ref{tab:rates} is only an upper bound. That SiLU and GELU reach all planar curves at width two is also proved in \cite{beyond}, without rates. Folding at the minimum of such an activation was used in \cite{rl} to unlink a Hopf link.
+
+Section~\ref{sec:hinge} proves Theorem~\ref{thm:main}. Sections~\ref{sec:poly}--\ref{sec:vector} give the polynomial construction. Sections~\ref{sec:fixed} and \ref{sec:der} treat fixed functions and derivatives. Sections~\ref{sec:lower}--\ref{sec:gain} give lower bounds, including the semialgebraic part of Theorem~\ref{thm:jet}. We then quantify coefficient requirements and study planar outputs. The appendices examine the limits of the simulations and some further restrictions on sign patterns.
+
+\section{Adding a hinge with two coordinates}\label{sec:hinge}
+We want to change $y$ by $x_+$ without losing $x$. Write $S_f(x,y)=(x,y+f(x))$, leaving any other coordinates fixed. Its cost is at most $d$ if on each compact subset of the specified domain, to every positive tolerance, ordinary networks of the same width with at most $d$ hidden layers suffice. Unless restricted, the domain is the whole space. Affine changes are free because adjacent affine maps merge. Costs add under composition. First approximate the outer map on the ideal compact image, then use continuity of that finite network to choose the inner accuracy. This argument even works on a closed domain. Fixed-cost limits retain their cost by the triangle inequality. Input rescaling, nonzero profile rescaling and addition of affine profiles cost nothing extra by affine conjugation and readout.
+
+\begin{lem}[A first variation]\label{lem:tangent}
+Suppose $\sigma$ has a nonzero derivative at some point. If affinely normalized single units give $u_j(x)=x+h_j g(x)+o(|h_j|)$ locally uniformly with $0\ne h_j\to0$, then $S_g$ costs at most one in every width at least two.
+\end{lem}
+\begin{proof}
+Linearizing a unit at the regular point relays any affine coordinate on a compact set to arbitrary accuracy. For fixed $j$, relay $y-x/h_j$ on the second unit and add $u_j(x)/h_j$ to it in the readout. Keep $u_j(x)$ itself as the first output. The large linear terms cancel. Each unused coordinate has its own relay.
+\end{proof}
+
+\begin{prop}[Hinge cost]\label{prop:hinge}
+In any width at least two, $S_{x_+}$ costs at most one for unit ELU, three for Softplus, and five for SiLU and exact GELU.
+\end{prop}
+\begin{proof}
+For ELU set $u_h(x)=\sigma(hx)/h$ with $h>0$. On every compact $K$,
+\[
+ u_h(x)=x+h g(x)+O_K(h^2),\qquad g(x)=\half\min(x,0)^2 .
+\]
+For fixed $r>0$, two units give the pair
+\[
+ \left(u_h(x),\frac{u_h(x+r+hry)-u_h(x)-r}{hr}\right)
+ \longrightarrow \left(x,y+\frac{g(x+r)-g(x)}r\right).
+\]
+As $r\downarrow0$ the quotient tends locally uniformly to $\min(x,0)$ since $g$ is $C^1$. Subtraction from $x$ gives the required profile.
+
+For the other gates we first obtain the exponential shear. On $|x|\le R$ the normalized units satisfy, as $M\to\infty$,
+\begin{align*}
+ \spn(M+x)-M &= x+e^{-M}e^{-x}+O_R(e^{-2M}),\\
+ \mathrm{SiLU}(M+x)-M &= x-Me^{-M}e^{-x}(1+O_R(M^{-1})),\\
+ M(\mathrm{GELU}(M+x/M)-M) &= x-M\phi(M)e^{-x}(1+O_R(M^{-2})).
+\end{align*}
+Here $\spn$ denotes Softplus. The first two follow by expansion in $e^{-M-x}$. Integration by parts gives $t\Phi(-t)=\phi(t)(1+O(t^{-2}))$ for $t>1$. For $t=M+x/M$, the ratio $\phi(t)/\phi(M)=\exp(-x-x^2/(2M^2))$ gives the third expansion. Lemma~\ref{lem:tangent} and reflection yield $S_{\exp}$ at cost one.
+
+To turn exponentials into a hinge, take $k,h>0$, $f(x)=-e^{-kx}$ and use the change of variables
+\[
+ F_\theta(x,y)=(f(x)-\theta y,x),\qquad
+ F_\theta^{-1}(s,t)=(t,(f(t)-s)/\theta).
+\]
+Each direction costs one for $\theta>0$. In the new coordinates put
+\[
+ H(s,t)=e^s(\cosh(ht)-1)/h^2=\sum_{i=1}^3 c_i e^{s+a_i t},\qquad
+ (a_1,a_2,a_3)=(h,0,-h).
+\]
+Each update $(s,t)\gets(s,t)+\theta c_i(-a_i,1)e^{s+a_i t}$ is a shear in coordinates $(s+a_it,t)$. Their composition is
+$\id+\theta(-H_t,H_s)+O_{K,h}(\theta^2)$ on compacts by the mean value theorem. At fixed $k,h$ the images of a compact under $F_\theta$ stay bounded as $\theta\downarrow0$. On returning by $F_\theta^{-1}$, the first coordinate tends to $x$, and the second increment tends uniformly to
+\[
+ f'(x)H_s(f(x),x)+H_t(f(x),x)=\frac{\dd}{\dd x}H(f(x),x).
+\]
+The division by $\theta$ loses one power in the remainder. Next let $h\downarrow0$. The potential on this curve tends in $C^1$ on compacts to $x^2 P(kx)/2$, where $P(u)=\exp(-e^{-u})$. Finally
+\[
+ \sup_x |(x^2 P(kx)/2)'-x_+|
+ \le k^{-1}\sup_u\big(|u||P(u)-\mathbf1_{u>0}|+u^2|P'(u)|/2\big)=O(k^{-1}).
+\]
+The tails make the supremum finite. Given a tolerance we therefore choose $k$ large, then $h$ small, then $\theta$ small, and only then approximate the five shears. No simultaneous limit of the three scales is needed.
+
+For the sharper Softplus count write $a=kx$, $c=2/k$ and
+\[
+ U=\spn(a+\eps y),\quad V=\spn(-a+\eps y),\quad s=U-V,\quad d=U+V .
+\]
+These first-layer outputs satisfy
+\[
+ e^d-e^s-e^{-s}-2=(e^{2\eps y}-1)(1+e^{-U}+e^{-V}),
+\]
+by multiplying out $(e^U-1)(e^V-1)$. A second layer gives $(s,W)$ with $W=e^{d+\eps cU}$ in closure, using $e^M\spn(z-M)\to e^z$ and a relay. For $b=1+\eps c$, one last layer gives $(s,W-e^{bs}-e^{-s})$. In fact the two probes
+\[
+ z_1=\spn(M+s)-M,\qquad z_2=(N-\spn(N-b(s+hW)))/b
+\]
+with $e^{-M}=h$, $e^{-N}=bh$ yield this limit as $(z_1,(z_2-z_1)/h)$ when $h\downarrow0$. Use the affine readout $(s/k,(W-e^{bs}-e^{-s}-2)/(4\eps))$. At $\eps=0$ we have $s=a$ and $e^{-U}+e^{-V}=1$. Thus the displayed identity contributes $y$ in the limit. The two extra first-order terms from $W-e^d$ and $e^s-e^{bs}$ contribute $G(a)/(2k)$, where
+\begin{equation}\label{eq:soft}
+ G(a)=(2+e^a+e^{-a})\spn(a)-a e^a
+ =2\spn(a)+e^a\spn(-a)+e^{-a}\spn(a).
+\end{equation}
+This Taylor limit is uniform on compacts at fixed $k$. The last two terms are in $[0,1]$, so $|G(a)-2a_+|\le2\log 2+2$. Letting $k\to\infty$ finishes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The precise input from \cite[Sections 2--4]{comp} is a bound in \emph{hinge shears and affine maps}. Section 3 gives, for each budget $n\ge1$, a continuous piecewise linear $s$ with error $O(n^{-4})$ and shear cost at most $n$ in those units on $[0,1]\times\R$. The spline is fixed before the compact set and tolerance are chosen. In the appendix on loading the rows, both directions use two piecewise linear shears and an exchange. For $m=2,3$ keep the input and write the coordinates successively. For $m\ge4$ Section 4 uses finitely many such calls and periodic shears, with total cost $O_m(n+\log(2+n))$. The optional improvement in the count of leaky layers is unnecessary.
+
+Thus at most $D_m n$ hinges suffice in closure for error $A_m n^{-4}$, with fixed $D_m,A_m\ge1$. Replace each by Proposition~\ref{prop:hinge}. For $L\ge10D_m$, take $n=\lfloor L/(5D_m)\rfloor\ge L/(10D_m)$ and allow another $A_m n^{-4}$ for the network realization. Smaller budgets use zero and the identity shear.
+\end{proof}
+
+\section{Computing polynomial shears}\label{sec:poly}
+The exponential tails used above are quite special. Under \eqref{eq:jet}, we can instead convert the small quadratic deviation of one unit into a shear and then use changes of variables to create high-degree polynomials. Write $d_f$ for the least cost of $S_f$ (possibly infinite).
+
+\begin{lem}[Calculus of profiles]\label{lem:calc}
+Under \eqref{eq:jet}, for $C^1$ profiles $f,g$ one has
+\[
+ d_{\Q_f(g)}\le2d_f+d_g,\qquad \Q_f(g)(x)=f'(x)\,g(f(x)),\qquad
+ d_{g\circ f}\le8d_f+6d_g+4.
+\]
+In the first formula $g$ need only be continuous. A product costs at most an absolute constant times $1+d_f+d_g$. A polynomial of degree $d\ge1$ costs at most $2d$.
+\end{lem}
+\begin{proof}
+In $F_\theta$ from Proposition~\ref{prop:hinge} use the present $f$ and apply $S_{\theta g}$ between $F_\theta$ and its inverse. The output satisfies
+\[
+ x'=x+\theta g(f(x)-\theta y),\qquad y'=y+(f(x')-f(x))/\theta.
+\]
+The uniform secant limit gives the first claim. In particular $\Q_f$ is linear in its argument and costs only $2d_f$ extra, regardless of the argument's cost.
+
+To remove the derivative factor, we first multiply a profile $v$ by $x$. Normalizing \eqref{eq:jet} with input increment $tAx/B$ gives $R_t(x)=x+tx^2+o_K(t)$ for either sign of $t$. Relays preserve the other coordinates. Replace $y$ by $R_{t/4}(y+x)-x$, then by $R_{-t/4}(y-x)+x$ using the updated $y$. The result is $Z_t(x,y)=(x,y+txy+o_K(t))$. The commutator $Z_t S_v Z_{-t}S_{-v}$, read from right to left, adds $txv(x)+o_K(t)$. Feeding in $ty$ and dividing the output by $t$ proves $d_{xv}\le2d_v+4$. Translated differences give $d_{g'}\le2d_g$. Now use
+\[
+ g\circ f=\lim_{u\to0}\frac{\Q_{f+u\,\id}(g)-\Q_f(g)}{u}-x\Q_f(g').
+\]
+The identity follows by differentiating in $u$, uniformly on compacts. Combining the costs gives the stated bound. By Lemma~\ref{lem:tangent}, $S_{x^2}$ costs one. Polarizing the squares of $f+g$ and $f-g$ gives the product.
+
+For the linear cost in degree take $F(z)=z+z^2$. Nested evaluation of
+\[
+ b_0+\Q_F(b_1+\Q_F(\cdots+\Q_F(b_d)\cdots))
+ =\sum_{j=0}^d b_j(F^{\circ j})'
+\]
+costs at most $2d$. The coefficient $[z^k]F^{\circ j}$ is a polynomial in $j$ of degree $k-1$ with leading coefficient one for $k\ge1$. For $k=1$ it is one. For $k>1$ its forward difference is $[z^k](F^{\circ j})^2$, of degree $k-2$ and leading coefficient $k-1$ by convolution. Thus the first $d+1$ coefficients of the derivatives form an invertible matrix, by evaluation of a polynomial basis of degrees $0,\ldots,d$ at $0,\ldots,d$. On input $tx$, match the desired coefficients through degree $d$ with $b_j=O(t^{-d})$. For fixed $d$ the discarded tail in each summand before weighting is $O_K(t^{d+1})$. Let $t\downarrow0$.
+\end{proof}
+
+If $\sigma$ is analytic and nonpolynomial on some open interval, as for $\gates$, the polynomial cost can be reduced to $(d-1)_+$. For each $d\ge2$ choose a point where $\sigma'\sigma^{(d)}\ne0$ and normalize the Taylor expansion to $x+\sum_{j=2}^d c_j t^{j-1}x^j+O_K(t^d)$. For leading coefficient $b$, use the relay in Lemma~\ref{lem:tangent} to add the deviation from $x$ times $b/(c_d t^{d-1})$. Precede this by the desired lower terms minus the unwanted terms of degrees $2,\ldots,d-1$, using induction at fixed $t$. Also, when the hinge is available, taking $f=x_+$ and $g(z)=z^j$, $j\ge1$, in the secant calculation gives $(x_+)^j$. If the secant meets zero then $x=O_K(\theta)$ and both increments tend uniformly to zero since $g(0)=0$. Hence a continuous piecewise polynomial of fixed degree $d$ with $k$ knots costs $O_d(k+1)$ by adding the differences of adjacent pieces in translated truncated powers.
+
+\subsection{Reading a table without discontinuous rounding}\label{sec:table}
+We shall need the coefficients of a spline on a grid with $n$ cells. We store about $\sqrt n$ consecutive bits in each real number and read the requested bit by multiplying an angle by a power of eight. Near a rounding boundary two overlapping descriptions of the same spline will be available.
+
+Fix a finest frequency $M=2^J$, $J\ge1$. At any integer scale $1\le n\le M$ set
+\[
+ r=\lceil\sqrt n\rceil,\quad S=r+J+1,\quad K=8r+8,\quad
+ \mathcal A=\{0,1/8,\ldots,7/8\}.
+\]
+For $q=n$ or $n/r$ and $a\in\mathcal A$, set $I_{q,a}=\operatorname{round}(qt-a)$ on $[0,1]$, breaking ties either way. A window is valid if $|qt-a-I_{q,a}|\le1/8$. A pair of windows $(a,b)$ is valid if both the fine and row windows are valid. We use the $C^1$ norm on a closed subset to mean the maximum of the function and first derivative bounds there, with the integer locally constant near each valid point.
+
+\begin{lem}[Polynomial table read]\label{lem:read}
+Assume \eqref{eq:jet}. For any fixed $P>0$ and binary table $(v_k)_{-1\le k\le n}$, each pair admits a polynomial $V_{ab}$ in $[0,1]$ on $[0,1]$ with shear cost $O_P(S)$. On its valid set it differs from $v_{I_{n,a}}$ in $C^1$ by at most $M^{-P}$. Polynomial weights $w_{ab}\ge0$ sum identically to one, cost $O_B(S)$ each, and satisfy $|w_{ab}|+|w_{ab}'|\le e^{-BS}$ wherever the pair is invalid, for any prescribed fixed $B>0$. Everywhere $|w_{ab}'|\le C_B S^{C}$ with absolute exponent $C$.
+\end{lem}
+\begin{proof}
+Write $T_d(\cos u)=\cos(du)$. For any fixed $A>0$ we approximate sines and cosines of $2\pi qt$ plus bounded phases to $C^1$ error $\eps=e^{-AS}$ at cost $O_A(S)$. For cosine divide the argument by $r$, approximate its cosine, then apply $T_r$. A phase shift gives sine. The inner argument has size $O(r+1)$, so Taylor degree $C_A S$ suffices even for error $e^{-2(A+1)S}$ in value and derivative by the factorial remainder. Divide the inner polynomial by one plus its uniform error bound to stay in $[-1,1]$. The inequalities $\norm{T_d'}\le d^2$, $\norm{T_d''}\le d^4$ on this interval follow from Markov's polynomial inequality and absorb all polynomial losses after increasing $C_A$. Lemma~\ref{lem:calc} applies to this fixed number of compositions.
+
+A polynomial replacement for $I_{q,a}$ is
+\[
+ \widehat I_{q,a}=qt-a-(2\pi)^{-1}
+   \arcsin_D\big(\widetilde{\sin}(2\pi(qt-a))\big),
+\]
+where the subscript denotes Taylor truncation at degree $D=C_A S$ rounded up. The sum of the absolute coefficients is at most $\pi/2$, so $|\widehat I_{q,a}-(qt-a)|\le1/4$ everywhere. On a valid window the true arcsine undoes the local sine, including its derivative. The series and its derivative converge geometrically on $[-0.8,0.8]$, which contains all valid approximate arguments for sufficiently accurate sine. Thus the integer and its zero derivative are recovered within $\eps$ by increasing the internal precision.
+
+Set $k=I_{n,a}$, $i=I_{n/r,b}$, $j=k-ri+3r$, and define the hatted quantities correspondingly. We have $-1\le i\le r$, $0\le j,\widehat j\le K$, and $|\widehat j-j|+|\widehat j'|\le C(r+1)\eps$ on valid pairs. Indeed $\widehat j=3r+rb-a+\xi$ with $|\xi|\le(r+1)/4$, and the same formula for $j$ has $|\xi|\le(r+1)/2$. To each row $i$ assign $c_i\in[0,1)$ with $K+1$ base-eight digits. Digit $j+1$ is $1$ if $v_{ri+j-3r}=1$ and $5$ otherwise, filling missing entries arbitrarily. The fraction of $8^jc_i$ is in $[1/8,1/4]$ or $[5/8,3/4]$, so $\sin(2\pi 8^jc_i)$ encodes the bit with a fixed margin.
+
+For a bounded row interpolant take $p=3r+10$. Place $c_i$ at the integer nodes $i+2$ of $[0,p]$, fill the others by zero and extend evenly with period $2p$. On $N=2p$ equally spaced nodes the cardinal functions
+\begin{equation}\label{eq:cardinal}
+ B_\ell(u)=\left(\frac{\sin(\pi N(u-\ell/N))}
+ {N\sin(\pi(u-\ell/N))}\right)^2,\qquad 0\le\ell<N,
+\end{equation}
+with removable values filled in, sum to one by expanding the squared geometric sum. They are nonnegative and have trigonometric degree $N-1$. The even interpolant is therefore a polynomial $W$ in $\cos(2\pi u)$, bounded by one on $[-1,1]$. Evaluate it at a bounded polynomial cosine of $\pi(\widehat i+2)/p$. Markov's inequality shows that the resulting $\widehat c$ has $C^1$ error at most $C S^C\eps$ against $c_i$ on valid pairs and $|\widehat c|\le1$ globally.
+
+Put $D_*=8^K$. Approximate $2\pi 8^{\widehat j-K}\widehat c$ by an angle $\theta$ using Taylor degree $C_A S$ for the exponential on $[-K\log 8,0]$. Value and argument-derivative errors of the exponential are at most $\eps$. Hence $|\theta|\le7$ everywhere and $\theta$ differs from $2\pi 8^{j-K}c_i$ by $O(S^C\eps)$ in $C^1$ on valid pairs. Evaluate
+\begin{equation}\label{eq:long}
+ D_*^{-1}T_{D_*}'(\widetilde{\cos}\theta)\,\widetilde{\sin}\theta .
+\end{equation}
+The derivative profile costs at most $32K$ since $d_{T_8}\le16$ and $\Q_{T_8}^K(1)=(T_8^{\circ K})'=T_{D_*}'$. All other operations have fixed composition height. With exact trigonometric arguments the result is $\sin(D_*\theta)$. With bounded polynomial replacements of $C^1$ accuracy $\eps$ on $[-7,7]$, the global value error relative to this sine is at most $C D_*^3\eps$. On valid pairs the difference from the encoded sine is at most $C D_*^3 S^C\eps$ in value and first derivative, using $|\theta'|\le C S^C\eps$. Choosing $A$ large makes the read bounded by two everywhere and separates the two signs on valid pairs.
+
+For clarity, a polynomial switch on $u\in[0,1]$ is the probability of at least $\lceil d\lambda\rceil$ successes in $d$ independent trials of probability $u$. On either side of a fixed gap about $0<\lambda<1$, the wrong tail is $O(e^{-cd})$ by the exponential moment bound, and its derivative is $O(de^{-cd})$ by differentiating the sum to get $d$ times a single binomial probability of order $d-1$. The derivative is at most $d$ everywhere. Apply this switch at $1/2$ to the read divided by four plus $1/2$, with $d=C_P S$. This proves the bit assertion.
+
+For each frequency apply switches to $(1+\widetilde{\cos}(2\pi(qt-a)))/2$, with threshold strictly between the exact values at phase distances $1/8$ and $1/16$. Bounded approximations preserve a fixed gap. In the order of $\mathcal A$ use $\chi_a\prod_{b<a}(1-\chi_b)$, omitting $\chi_a$ for the last window. Some phase distance is at most $1/16$, so even an invalid last window has a small factor with small derivative. Taking degree $C_B S$ absorbs polynomial derivative factors. Multiplying the two partitions gives the stated weights.
+\end{proof}
+
+\subsection{Approximating the corners of the basis functions}
+The shape of a spline is fixed across a given scale. We can spend a power of $\log M$ on approximating this shape once per window, provided we avoid repeating that cost for each cell.
+
+\begin{lem}\label{lem:cusp}
+For $0<\eps<1/4$ a polynomial $R$ on $[-1,1]$ satisfies
+\[
+ \norm{R-|x|}+\sup_{|x|\le1}|x(R'(x)-\sgn x)|\le \eps
+\]
+with degree $O(\eps^{-2})$ and shear cost $O((1+\log(1/\eps))^C)$ for an absolute $C$ under \eqref{eq:jet}.
+\end{lem}
+\begin{proof}
+Put $t=1-x^2$. The coefficients $c_\nu=4^{-\nu}\binom{2\nu}{\nu}/(2\nu-1)$ in
+$\sqrt{1-t}=1-\sum_{\nu\ge1}c_\nu t^\nu$ are positive, sum to one and are $O(\nu^{-3/2})$. Both $t^\nu$ and $\nu(1-t)t^{\nu-1}$ are bounded by one on $[0,1]$. Up to a factor $-2$ the second test gives the weighted derivative of the first. Discarding $\nu>C_0 \eps^{-2}$ costs $O(\eps/\sqrt{C_0})$ in both tests.
+
+Within each remaining dyadic block $u\le\nu<2u$, $u\ge4$, replace the weights by nonnegative weights on at most $d+1$ of its integers matching moments through degree $d$. This follows by taking a convex combination of $(\nu,\ldots,\nu^d)$ after normalization, eliminating affine dependencies. Keep $\nu<4$ unchanged. For $0<t\le1$ set $v=-u\log t$, $\xi=\nu/u$. Taylor expansion of $e^{-v\xi}$ about $3/2$ through degree $d-1$ has remainder at most $e^{-v}(v/2)^d/d!\le 2^{-d}$. For the weighted derivative test multiply by $u(1-t)e^{v/u}\xi$. The remainder is bounded by
+\[
+ 2v e^{-3v/4}(v/2)^d/d!\le C(d+1)(2/3)^d.
+\]
+The endpoint $t=0$ follows by continuity. Errors are multiplied by at most twice the block mass, so $d=\lceil C\log(2/\eps)\rceil$ suffices.
+
+There are $O((1+\log(1/\eps))^2)$ remaining powers. Iterating $\Q_{x^2}$ on $1$ gives $2^j x^{2^j-1}$ at cost $O(j+1)$. Multiplication by $x$ gives $x^{2^j}$ at the same order of cost. A balanced product over the binary digits of $\nu$ has height $O(\log(2+\log\nu))$. Even with the constant factor at every product in Lemma~\ref{lem:calc}, the cost is polynomial in $1+\log\nu$. Compose with $1-x^2$ and add.
+\end{proof}
+
+Thus $x_+$ has polynomial value approximations of accuracy $\eps$ on $[-R_0,R_0]$, $R_0\ge1$, at cost polynomial in $1+\log(R_0/\eps)$ by scaling. On fixed intervals $(x^2+xR)/2$ approximates $x_+^2$ in $C^1$ after rescaling, and multiplication by $x$ treats $x_+^3$.
+
+\section{From tables to functions and vectors}\label{sec:vector}
+The table must contain few bits per entry at the finest scales. We round the original data once, so that even very accurate evaluation of the rounded interpolant requires only short integers.
+
+\begin{lem}[Evaluation of a rounded spline]\label{lem:spline}
+Fix $s>0$, $p=\max(1,\lceil s\rceil)$, $M=2^J$ with $J\ge1$, and $h=M^{-s}$. For a scalar target in $\B_1^s$ round the values at $k/(pM)$ to the nearest multiple of $h$. Interpolate at the $p+1$ equally spaced nodes of each of the $M$ cells by degree at most $p$, obtaining $q$. Then
+\[
+ \norm{q-f}\le C_s h,\qquad \Lip(q)\le C_s M^{(1-s)_+}.
+\]
+Under \eqref{eq:jet}, for any fixed $E>0$ there is a polynomial $\widetilde q$ within $M^{-E}$ of $q$ on $[0,1]$ with shear cost $O_{s,E}(\sqrt M)$.
+\end{lem}
+\begin{proof}
+Use the same snapped data to form the interpolants $q_n$ at $n=1,2,4,\ldots,M$ cells. Comparing with a local Taylor polynomial (degree $s-1$ for integral $s$, degree $\lfloor s\rfloor$ otherwise) and using the bounded interpolation norm gives $\norm{q_n-f}\le C_s(n^{-s}+h)$. For the Lipschitz bound subtract the first node value in each finest cell. Nodal differences are $O_s(M^{-\min(s,1)}+h)$, and differentiating the fixed basis costs a factor $M$.
+
+On a parent cell the difference $q_{2n}-q_n$ vanishes at both endpoints. Its $2p-1$ interior subnode values are the coefficients in fixed continuous cardinal shapes $\psi$ supported on $[0,1]$, piecewise polynomial with knots at $0,1/2,1$. The coefficients are multiples of $h/D_p$ for a fixed integer $D_p$, since the parent basis evaluated at subnodes is rational. Their magnitudes are $O_s(n^{-s})$, hence their signed integer representations need only
+\[
+ b_n=O_s(1+\log(M/n))
+\]
+bits. More explicitly one may store the integer plus an offset of size $\lceil C_s D_p(M/n)^s\rceil$ in binary and subtract that offset on decoding. The absolute sum of the place values after scaling back is $O_s(n^{-s})$.
+
+For one shape let $d_i$ be the coefficients, zero beyond the parent cells. In a valid fine window put $k=I_{n,a}$, $u=nt-k$. Since $-1/8\le u\le1$, the contribution is
+\begin{equation}\label{eq:local}
+ \sum_{\ell=-1}^1 d_{k+\ell}\psi(u-\ell).
+\end{equation}
+The three tables simply shift the coefficient indices. Replace $k$ in $u$ by its polynomial approximation and read each place of each table by Lemma~\ref{lem:read}. Approximate $\psi$ on $[-3,3]$ by expanding it in translated truncated powers and using Lemma~\ref{lem:cusp}. With internal errors $O(M^{-P})$ the total error on valid pairs is $O_s(M^{-P})$, since the shapes are Lipschitz and the place values are summable. On invalid pairs the expression stays bounded, by the global bound on the approximate phase remainder and the bounded bits. Every valid description gives the same detail even at cell edges. Weighting by the partition therefore gives the desired uniform accuracy by taking $P$ and the switch exponent sufficiently large.
+
+Add the coarse polynomial $q_1$ and the $J$ differences, choosing the per-scale error at most $M^{-E}/J$. The total cost is bounded by a constant times
+\begin{equation}\label{eq:sum}
+ \sum_{j=0}^{J-1}\big[(1+J-j)(2^{j/2}+J+1)+(1+J)^C\big]=O_{s,E}(\sqrt M).
+\end{equation}
+The first exponential sum divided by $\sqrt M$ is bounded by $\sum_{k\ge1}(1+k)2^{-k/2}$, and each fixed power of $J+1$ is $O(2^{J/2})$. This is where rounding before forming differences avoids a logarithmic loss.
+\end{proof}
+
+\subsection{Writing the last output}
+When the width is exactly $m$, writing $m-1$ outputs leaves the input in the last coordinate. We follow \cite[Section 4 and the appendix on borrowing a register]{comp} and store its desired correction in the fractional parts of three of the other outputs. We need polynomial approximations to two periodic functions to make this work under \eqref{eq:jet}.
+
+\begin{lem}\label{lem:period}
+Assume \eqref{eq:jet}. Let $d(x)=\dist(x,\Z)$, and let $g_\omega$ be the odd continuous one-periodic function equal to $x$ on $[0,1/2-\omega]$ and linear from there to zero at $1/2$. For fixed $a,b>0$, on $|x|\le M^a$ and with $M^{-a}\le\omega<1/4$, each profile has a polynomial approximation of error $M^{-b}$ at shear cost $O_{a,b}((1+J)^C)$.
+\end{lem}
+\begin{proof}
+For $\sin(\pi x),\cos(\pi x),\sin(2\pi x)$ use \eqref{eq:long} with $D_*=2^k$ comparable to $M^a$, dividing the angle by $D_*$ first. A phase shift gives cosine. Taylor degree $O_{a,b}(1+J)$ on bounded arguments gives any required inverse power of $M$ after allowing for $D_*^3$. Use
+\[
+ d(x)=\frac2\pi\arctan\frac{|\sin\pi x|}{1+|\cos\pi x|}.
+\]
+Lemma~\ref{lem:cusp} handles absolute values. The reciprocal on $[1/2,3]$ and arctangent on a small neighborhood of $[0,1]$ have geometrically convergent Taylor approximations about $7/4$ and $1/2$, respectively. If $A_\omega$ is the restriction of $g_\omega$ to $[0,1/2]$, then
+\[
+ g_\omega(x)=A_\omega(d(x))\sgn(\sin(2\pi x)),\qquad
+ |A_\omega(d(x))|\le C|\sin(2\pi x)|/\omega .
+\]
+The bound follows from the chords of the sine near both endpoints. Clipping $\sin(2\pi x)/\tau$ to $[-1,1]$ in place of its sign costs $O(\tau/\omega)$ in the product. Take $\tau=M^{-a-b-3}$ up to a small constant. The clipping and the linear pieces use finitely many hinges, and every amplification in this fixed expression is at most polynomial in $M$. Increasing the internal accuracy by a fixed power of $M$ suffices throughout.
+\end{proof}
+
+\begin{proof}[Proof of the upper bound in Theorem~\ref{thm:jet}]
+For $m\le3$ retain the input $t$ and use Lemma~\ref{lem:spline} on each component, with $E>s$. For $m\ge4$ put $h=M^{-s}$ and consider the first three guides $q_i$. Each pair $(q_i/h,q_j/h)$ modulo $\Z^2$ traces a curve of length $O_s(M^{\max(1,s)})$. Its $4\omega$-neighborhood in the unit torus has area $O_s(\omega M^{\max(1,s)}+\omega^2)$ by covering it with balls at arclength spacing $\omega$. With $\omega=c_s M^{-\max(1,s)}$ sufficiently small, the union bound for three uniform shifts shows that some $\gamma_i\in[0,1]$ keep every pair from simultaneously coming within $2\omega$ of half-integers after shifting. Choose $E>s+\max(1,s)+2$ and $M$ large. Then at most one of
+\[
+ U_i=\widetilde q_i/h-\gamma_i\quad(1\le i\le3)
+\]
+lies within $\omega$ of a half-integer at any $t$. For $B=32$ set
+\[
+ r_*=\tfrac14+(\widetilde q_m-t)/B\in[1/10,2/5],\qquad
+ a_i=U_i-g_\omega(U_i)+r_*.
+\]
+At least two $a_i$ are integers plus $r_*$. All three satisfy $|h(a_i+\gamma_i)-\widetilde q_i|\le h$. With $b=d(a_2)$, $c=d(a_3)$, $l=\min(b,c)$ and $u=\max(b,c)$, one has
+\begin{equation}\label{eq:decode}
+ 2r_*=b+c+d(a_1-l)-d(a_1-u).
+\end{equation}
+If the first carrier fails, $b=c=r_*$. Otherwise $l\le r_*\le u$ and the distances are $r_*-l$ and $u-r_*$, proving the identity.
+
+Here are the operations at width four, with any further coordinates left alone. To write into an initially zero $a_i$, borrow another non-input coordinate $v$ by
+\[
+ v\gets\delta v+U_i(t),\qquad
+ a_i\gets a_i+U_i(t)+r_*(t)-g_\omega(v),\qquad
+ v\gets(v-U_i(t))/\delta .
+\]
+With identical profiles the borrowed value returns exactly and the intended write is obtained as $\delta\downarrow0$. Start $y=t$ in the last coordinate. Shift $a_1$ successively by $-l,l-u,u$, adding $(B/2)d(a_1)$ to $y$ after the first shift and subtracting it after the second. Add $(B/2)(b+c)-B/4$ to $y$. This returns $a_1$ and gives $y=\widetilde q_m$. To implement the shifts write $l=c-(c-b)_+$, $u=b+(c-b)_+$. Borrow $y$ by $y\gets\delta y+c-b$, use a positive-part shear into $a_1$, then undo the change to $y$. No test requires reading the coordinate being updated.
+
+Use the polynomial replacements from Lemmas~\ref{lem:period} and \ref{lem:cusp} of accuracy $M^{-s-2}$ on the indicated ranges with unit padding. Take the borrowing limits with these polynomials fixed. The error relative to the ideal writes is at most the uniform error of the rounding profile. During decoding the true $d$, minimum, maximum and positive part are Lipschitz, so the finitely many replacements cost $O(M^{-s-2})$ in total. This comparison needs no derivative bound for $\widetilde q_i$. Rescale the first three outputs by $h$ with the shifts restored, and use direct shears for outputs $4,\ldots,m-1$ before overwriting $t$.
+
+There are $O_m(1)$ calls, costing $O_{s,m}(\sqrt M)$ in all. Choose the largest dyadic $M$ allowed by this bound, giving $M\asymp_{s,m} L^2$ for large $L$. Realize the finite word within another $M^{-s}$. Bounded smaller budgets use zero.
+\end{proof}
+
+\section{A fixed target and the modulus of its highest derivative}\label{sec:fixed}
+The second derivatives of the whole unit ball have no common modulus of continuity. For one target we can round more finely, because the detail coefficients shrink at the same time. Write $\omega(g,h)=\sup_{|t-u|\le h}|g(t)-g(u)|$ on the input interval, with the maximum norm for vectors.
+
+\begin{thm}\label{thm:mod}
+Let $\sigma\in\gates$, $r\ge2$ be an integer and $f$ belong to the $C^r$ unit ball with $m$ outputs. At width $w(m)$, for $L\ge L_{r,m}$,
+\[
+ e_L(f)\le C_{r,m} L^{-2r}\omega(f^{(r)},C_{r,m} L^{-2})
+ +\mathbf1_{\{m\ge4,\ r>2\}}C_{r,m}\exp(-c_{r,m}L).
+\]
+In particular $e_L(f)=o(L^{-4})$ for every fixed $C^2$ target, by scaling. For $m\le3$ the bound holds under \eqref{eq:jet} alone. When the right side vanishes the conclusion concerns the infimum.
+\end{thm}
+\begin{proof}
+Let $M=2^J$, $W=\omega(f^{(r)},1)$ and $\Delta=M^{-r}\omega(f^{(r)},1/M)$. First construct scalar polynomial shears componentwise. When $W>0$, subtract the order-$r$ Taylor polynomial at zero and divide the residual by $W$. Its derivatives through order $r$ are bounded by one by integration. Take $p=r$ and snap this normalized residual at step
+\[
+ h=\Delta/W,\qquad M^{-r-1}\le h\le M^{-r},
+\]
+where the lower bound follows by subdividing an interval into $M$ parts. At parent frequency $n$ the interpolation error is bounded by
+\[
+ C_r\big(n^{-r}\omega(f^{(r)},1/n)/W+h\big)
+ \le C_r h(M/n)^{r+1}.
+\]
+Here we used reproduction of the degree-$r$ Taylor polynomial. Thus the coefficients are still multiples of $h/D_r$ needing $O_r(1+\log(M/n))$ bits. Use the smaller of $C_r$ and $C_r h(M/n)^{r+1}$ as the coefficient envelope, increasing $C_r$ to cover both interpolants. This keeps the sum of the absolute place values $O_r(1)$ even on the coarsest grids. The proof of Lemma~\ref{lem:spline} with $E=r+2$ yields error $O_r(h)$ at cost $O_r(\sqrt M)$. Undoing the normalization and adding back the polynomial gives error $O_r(\Delta)$. When $W=0$ the target itself is polynomial. This settles $m\le3$.
+
+For $m\ge4$ the four gates have an extra resource. By Proposition~\ref{prop:hinge} and \cite[Section 4.1]{comp}, the periodic shears for $d,g_\omega$ on $[-R,R]$ cost $O(\log(2+R))$ in closure, independently of how narrow the transition is. For any three polynomial profiles one can choose shifts successively to make half-integer hits finite and pairwise disjoint. Avoid constant values and the finitely many hits already chosen. Compactness then supplies a positive band width. Thus \eqref{eq:decode} works with these profiles at any spacing $H>0$, adding $O(H)$ error and costing $O(\log(2+R))$ extra, where $R$ need only cover the first three profiles divided by $H$ plus a constant. Choose $B$ large enough for the bounded last profile. For $r>2$ take $H=\max(\Delta,e^{-\sqrt M})$.
+
+For $r=2$ we remove this floor. Expand at zero as $f=a+bt+ct^2+u(t)$, with $\|u\|_{C^2}\le C_m W$ and $\Delta\ge W/M^3$. If $W=0$ a linear relay and a second quadratic probe on the input line recover $(t,t^2)$ in closure, by subtracting the linear term with relay error chosen after the probe scale. Suppose $W>0$ and subtract $a$. Let $v$ be the length of the projection of $b$ onto $c^\perp$, taking the whole space when $c=0$. If $v\le WM^3$, choose three orthonormal directions in $c^\perp$. The corresponding components and their polynomial approximants have size $O_m(WM^3)$. Use them first in the preceding argument with $H=\Delta$, so $R=O_m(M^6)$. Rotation changes norm bounds only by dimension constants.
+
+If $v>WM^3$, choose the last direction along the projection and another direction perpendicular to $b,c$. Write the first $m-1$ outputs within $O_m(\Delta)$ while retaining $t$. The latter perpendicular coordinate, denoted by $z$, has size $O_m(W)$. The last desired output is $vt+u_m(t)$. Choose a scalar polynomial profile $P$ within $O_m(\Delta)$ of $u_m$ on $[-1,2]$ at the same order of cost. Extend its target by constant continuation of the second derivative and integrate, then rescale the interval, using $\omega(g,3/M)\le3\omega(g,1/M)$. Apply
+\[
+ z_1=z+P(t),\quad t_1=t+z_1/v,\quad
+ z_2=z_1-P(t_1),\quad t_2=t_1-z_2/v=t+P(t_1)/v .
+\]
+Since $|t_1-t|=O_m(W/v)$ and $\norm{u_m'}=O_m(W)$ on the extension, both $|z_2-z|$ and $|v(t_2-t)-u_m(t)|$ are $O_m(\Delta+W^2/v)=O_m(\Delta)$. Return $vt_2$ and undo the rotation and translation. Choosing $M\asymp_{r,m}L^2$ as before proves the claim.
+\end{proof}
+
+\section{One network for values and first derivatives}\label{sec:der}
+A uniformly small error between functions can hide rapid oscillations. We control the derivative of the table read separately, including on the parts where an address is changing.
+
+\begin{thm}\label{thm:der}
+Assume \eqref{eq:jet} and that $\sigma$ is smooth on a neighborhood of $a$. For every $L\ge1$ and $f\in\B_1$ there is one width-two network $N$, smooth near $[0,1]$, of depth at most $L$ with
+\[
+ \norm{N-f}\le C L^{-4},\qquad \norm{N'-f'}\le C L^{-2}.
+\]
+Here $C$ is absolute. This includes $\gates$ and Squareplus.
+\end{thm}
+\begin{proof}
+The polynomial constructions of Lemma~\ref{lem:calc} hold in compact $C^k$ closure for every fixed finite $k$. For the normalized probes this follows by Taylor expansion with derivatives inside the smooth neighborhood. For the polynomial profiles all difference quotients converge with derivatives of every fixed order on compact sets. At each fixed scale composition is continuous in $C^k$ on padded compacts. Induction over a finite expression gives the assertion, with physical probes chosen inside the smooth neighborhood even for ELU.
+
+Put $M=2^J$, $h=1/M$ and round values and slopes on the finest grid to $h^2\Z$ and $h\Z$, respectively. At each dyadic frequency $n\mid M$ use cubic Hermite interpolation $H_n$ of these same data. Comparing with an affine Taylor polynomial on each cell and scaling the four fixed basis functions gives value and derivative errors $O(n^{-2})$ and $O(n^{-1})$. The detail $H_{2n}-H_n$ has zero endpoint values and slopes on each parent cell. In local coordinates $z=nt-k$ its two coefficients are the midpoint value and $z$-derivative of the difference. For parent endpoint values $a_0,a_1$ and physical slopes $b_0,b_1$, the parent midpoint data are
+\[
+ (a_0+a_1)/2+(b_0-b_1)/(8n),\qquad
+ 3(a_1-a_0)/2-(b_0+b_1)/(4n).
+\]
+Since $M/n$ is integral, both detail coefficients are multiples of $h^2/8$ with size $O(n^{-2})$. Again $O(1+\log(M/n))$ bits suffice.
+
+The two compactly supported cardinal shapes are $C^1$ piecewise cubics. Only truncated powers of degrees two and three occur in their knot expansions. Lemma~\ref{lem:cusp} gives $C^1$ approximations on $[-3,3]$ to arbitrary fixed inverse powers of $M$. On valid pairs use \eqref{eq:local} and Lemma~\ref{lem:read}. The local variable has derivative $n$ up to exponentially small error, and the true shape derivatives are Lipschitz. Thus, including at knots, the unweighted polynomial $F_{ab}$ approximates the true detail $H$ in $C^1$ to $O(M^{-P})$ for any prescribed $P$, by increasing inner precisions.
+
+Globally $F_{ab}$ is bounded and has degree at most $\exp(C_P S)$. The long cosine polynomial has degree $\exp(O(r))$, the cusp approximations have degree $M^{O_P(1)}$, and the remaining operations have fixed composition height and polynomial degrees. Sums over bits take the maximum degree. Markov's inequality on $[0,1]$ gives $|F_{ab}'|\le\exp(C'_P S)$. In
+\[
+ \sum_{a,b} w_{ab}F_{ab}-H=\sum_{a,b}w_{ab}(F_{ab}-H)
+\]
+first choose $P$ large enough to absorb the polynomial bound for $w_{ab}'$ on valid pairs. Then choose $B>C'_P+10$ sufficiently large in Lemma~\ref{lem:read} to suppress both terms of the product rule on invalid pairs. Each scale now costs $O(M^{-4})$ in $C^1$ error. The depth sum is still \eqref{eq:sum}. Add the coarse cubic, realize the polynomial to $M^{-2}$ in $C^1$, and take $M\asymp L^2$. A constant covers small budgets.
+\end{proof}
+
+\section{Lower bounds with arbitrary real coefficients}\label{sec:lower}
+To prove a worst-case lower bound we put independent signs at many inputs. The hard part is counting how many sign lists the parameters can realize. We use the regular-intersection method of \cite{km} for transcendental gates and a graph construction for semialgebraic gates.
+
+\begin{thm}\label{thm:lower}
+For any fixed width $w\ge1$ and $\sigma$ chosen from $\gates$, logistic and $\tanh$, the scalar minimax error on $\B_1$ is at least $c_w L^{-8}$. For any fixed continuous semialgebraic $\sigma$ the lower bound on $\B_1^s$ is $c_{\sigma,w,s} L^{-2s}$. On $\B_1$ the corresponding first-derivative errors are at least $c_w L^{-4}$ and $c_{\sigma,w}L^{-2}$, respectively, for differentiable approximants. Value lower bounds extend to any number of outputs by projection.
+\end{thm}
+
+\subsection{Counting signs on fixed samples}
+We include details of the count so that the effect of branching, and later of rational internal weights, is explicit. In the following estimates constants implicit in $O_w$ may also depend on a fixed gate format.
+
+\begin{lem}\label{lem:count}
+Suppose $n$ tests of $p\ge1$ real parameters use at most $a$ smooth scalar atoms per test, combined by Boolean operations. Suppose every regular joint level at $r\le p$ selected atoms has at most $B_0\ge1$ critical points of squared distance to a generic parameter point. Then the number of test patterns is at most
+\[
+ B_0\sum_{r=0}^p 2^r\binom{2na}{r}.
+\]
+It suffices to bound nonsingular solutions of the corresponding multiplier systems, including on smooth graph lifts with the objective pulled back from parameter space.
+\end{lem}
+\begin{proof}
+Choose one representative for each realized pattern. Two small levels of opposite signs at each atom encode negative, zero and positive values at all representatives by strict signs. By Sard's theorem choose the levels simultaneously generic so every intersection of at most $p$ level sets is regular and larger intersections are empty. For each realized strict word minimize squared distance to a common generic point on the closure of the corresponding open region. A minimum exists by coercivity. At the minimum, $r$ active levels form part of a smooth coordinate chart. The closure locally contains their joint level, so the minimum is critical on it. At most $2^r$ words can share that point.
+
+On each smooth intersection the squared distance is Morse for almost every center, by Sard's theorem applied to the normal bundle map $(z,\nu)\mapsto z+\nu$. Full rank of the constraints gives unique multipliers, and nonsingularity of the restricted Hessian makes the bordered multiplier system nonsingular. A smooth graph lift with invertible auxiliary pivots preserves both properties, using distance in the original parameters only.
+\end{proof}
+
+We use the following root bound \cite[Theorem 3.1]{gv}. A Pfaffian chain of length $q$ consists of analytic functions whose partial derivatives are polynomials of degree at most $\alpha$ in the variables and chain entries up to and including the current entry. For $D$ equations in $D$ variables, polynomial of degrees at most $\beta_i\ge1$ in the variables and this common global chain, the number of nondegenerate real roots is at most
+\begin{equation}\label{eq:pf}
+ 2^{q(q-1)/2}\left(\prod_i\beta_i\right)
+ \left(\min(D,q)\alpha+\sum_i\beta_i-D+1\right)^q .
+\end{equation}
+When $q=0$ the ordinary polynomial bound suffices.
+
+Consider a fixed network or a straight-line computation with $Q$ scalar operations, including affine combinations, products and applications of gates from $\gates$, logistic or $\tanh$. The inputs of interest are fixed samples, and the free variables are $p$ real parameters. For ELU enumerate the branch choices. A test of the output on one sample uses at most $(Q+1)2^Q$ globally analytic atoms, testing the indicated signs at each ELU and the final output, with equality assigned to the linear branch. On any selected branch, preactivations $z$ and outputs may be inserted in chronological order in a chain. If $u=(1+e^{-z})^{-1}$, use
+\[
+ \dd u=u(1-u)\dd z,\quad
+ \dd\spn(z)=u\,\dd z,\quad
+ \dd(zu)=(u+zu(1-u))\dd z.
+\]
+For GELU insert $\phi(z),\Phi(z),z\Phi(z)$ with differential factors $-z\phi(z),\phi(z),\Phi(z)+z\phi(z)$. The ELU factors are $1$ and $1+\sigma(z)$ on the respective analytic extensions. The logistic formula also covers $\tanh z=2u(2z)-1$ with the logistic function understood as a function of its argument. Product differentiation raises the degree by at most one. Thus a selected atom uses $O(Q+1)$ entries and derivative degree $O(Q+1)$.
+
+Concatenating only the $r\le p$ selected chains gives $q=O(p(Q+1))$. The multiplier system has $D\le2p$ variables and degrees $O(Q+1)$, including the differentiated equations. Formula~\eqref{eq:pf} gives $\log B_0=O(p^2(Q+1)^2)$. Consequently the logarithm of the number of words is
+\begin{equation}\label{eq:words}
+ O\big(p^2(Q+1)^2+p\log(2+n)\big).
+\end{equation}
+In particular $p,Q=O_w(L+1)$ give a missing strict word at $n=\lceil C_w L^4\rceil$ for sufficiently large $C_w$. The union over depths costs a factor $L+1$, since unused neurons can be padded. Two evaluations per test, or sample-specific fixed thresholds, change only constants.
+
+\subsection{A semialgebraic graph}
+For a continuous semialgebraic gate, a direct lift avoids an extra logarithm in depth. We give the degree dependence too. Suppose a gate evaluation has a continuous, uniquely determined tuple of auxiliary values described by a bounded number of polynomial sign tests of degree at most $D_0\ge2$, with a bounded number of coordinates. This includes the graph of any fixed continuous semialgebraic gate by taking the output itself as auxiliary.
+
+For one architecture enclose representatives of all strict words in the interior of a closed parameter ball in $\R^p$. Include its boundary and the $n$ closed equality sets in the ball. An intersection of $r\le p$ such sets lifts homeomorphically to a compact graph by adjoining all states of the selected samples. There are $K=O_w(p+r(L+1)+1)$ variables and at most that order of polynomial tests of degree at most $D_0$, since a weight times a state is quadratic.
+
+Here is the topological estimate used for this graph. A compact semialgebraic set in $K$ variables given by $a$ tests of degree $\le D_0$ has total Betti number at most $(C D_0)^{C(K+a)}$, over a fixed field. For a bounded closed formula using only weak inequalities, equalities, unions and intersections, this follows from \cite[Theorem 4.1]{betti}, whose binomial sum is at most $(K+1)7^a D_0(2D_0-1)^{K-1}$. To see the extension to arbitrary sign tests, add a redundant closed ball and filter the compact set by having at least $j$ vanishing tests. These are closed subsets. Each successive difference is a disjoint union of relatively open and closed exact sign pieces, as changing the zero set or another sign requires an additional zero. A piece is $X\setminus Y$ where $X$ is obtained by weakening strict signs inside the ball and $Y$ is the union in $X$ of the newly allowed equalities. Both are closed formulas on the same polynomials. The compactly supported Betti sum of the piece is at most the sum for $X,Y$ by the relative exact sequence. Summing over at most $3^a$ pieces proves the estimate, using compatible semialgebraic triangulation.
+
+On the compactified parameter sphere, Alexander duality bounds the number of complementary regions by one plus the Betti number in dimension $p-1$ of the union. Iterating the Mayer--Vietoris inequality for this union on a compatible triangulation bounds that number by
+\[
+ 1+\sum_{r=1}^p\binom{n+1}{r}
+ (C D_0)^{C_w(p+r(L+1)+1)}.
+\]
+Indeed only intersections of order $r$ in dimension $p-r$ occur. Each interior region has a single strict word, and the exterior is harmless. With $p=O_w(L+1)$ the log count, including the union over depths, is
+\begin{equation}\label{eq:semi}
+ O_w\big(L^2\log(2+D_0)+L\log(2+n)\big).
+\end{equation}
+The implicit constant depends on the number of tests and coordinates per gate, independently of their coefficients. The same estimate covers two evaluations per test.
+
+\begin{proof}[Proof of Theorem~\ref{thm:lower}]
+On $n$ disjoint cells use signed copies of a smooth bump supported strictly inside the unit cell, rescaled horizontally by $1/n$ and vertically by $c_s n^{-s}$. For small $c_s$ these lie in the stated ball, including the H\"older condition across cells by comparison with a zero endpoint. At $s=2$ we can use $b(t)=[t(1-t)]^3/2$ extended by zero. Its value and first two derivatives vanish at the endpoints and $|b''|\le3u+3u^2\le15/16$ for $u=t(1-t)$. The peak after scaling is $1/(128n^2)$.
+
+An error smaller than the peak would recover all strict signs at cell centers. Use \eqref{eq:words} with $n=\lceil C_w L^4\rceil$, or \eqref{eq:semi} with $n=\lceil C_{\sigma,w}L^2\rceil$, where the respective counts are below $2^n$. For derivatives, an error below $1/(128n)$ recovers every sign by the increment from the left endpoint to the center, by the mean value theorem applied to the error. This is a two-evaluation test. These arguments also finish the lower bound in Theorem~\ref{thm:jet}.
+\end{proof}
+
+\begin{cor}\label{cor:fixedhard}
+For each fixed width $w$ there is a single $f\in\B_1$ with $e_L(f)\ge c_w L^{-8}(1+\log(2+L))^{-5}$ for every $\sigma\in\gates$ and $L\ge1$.
+\end{cor}
+\begin{proof}
+Cycle through the four gates at budgets $2^j$, $j\ge0$. Paste the corresponding hard bump sums on consecutive intervals of lengths $\ell_j=c/(j+1)^2$ inside $[0,1]$, rescaling the amplitudes by $\ell_j^2/(j+1)$. Continue by zero. The endpoint jets agree, and the second derivatives tend uniformly to zero on the shrinking intervals, giving a $C^2$ extension at the accumulation point by the mean value theorem. For each gate its next designated budget is between $L$ and $16L$. Affine restriction and rescaling preserve depth and width.
+\end{proof}
+
+The minimax tests may also use analytic, increasing, strongly convex targets. In \eqref{eq:cardinal} let $N=n$ and $U=\sum s_j B_j$, $s_j=\pm1$. Then $\norm{U}\le1$ and the trigonometric derivative inequality gives $\norm{U^{(k)}}\le(2\pi n)^k$ for $k=1,2$. The functions $t/4+t^2/8+c n^{-2}U(t)$ have the claimed properties for small absolute $c$. Their signs relative to the fixed quadratic have margin at least $3c/(4n^2)$ within $1/(8\pi n)$ of the nodes. The capacity tests allow this fixed threshold. Bandwidth varies with $L$.
+
+\begin{cor}[A restricted number of free reals]\label{cor:decoder}
+For a fixed width-$w$ architecture of depth at most $L$, suppose a fixed computation of $S$ affine, product or $\gates$ operations converts $p\ge1$ target-dependent real numbers into all coefficients. The scalar minimax error is at least $c_w[p(L+S+1)]^{-4}$, regardless of how the $p$ numbers are selected.
+\end{cor}
+\begin{proof}
+Use \eqref{eq:words} with $Q=O_w(L+S+1)$ and $n$ a large constant times $p^2(L+S+1)^2$. The preceding bumps give the result. In particular a fixed number of reals with $S=O(L)$ cannot give a better power than four.
+\end{proof}
+
+\section{Amplification and restrictions on internal weights}\label{sec:gain}
+An approximation to a gate can be uniformly good over the whole real line. How much can a network enlarge the resulting errors? The first input matrix never acts on a gate error, and biases cancel when comparing two evaluations of the same affine map.
+
+\begin{thm}\label{thm:gain}
+Fix $w$, $\sigma\in\gates$, and $\kappa\ge\max(1,\Lip\sigma)$. For $\ell\le L$ hidden layers use induced maximum norms and set
+\[
+ \mathcal A=(L+1)(1+\|W_{\rm out}\|_\infty)
+ \prod_{j=2}^{\ell}(1+\kappa\|W_j\|_\infty).
+\]
+For any $A\ge L+1$ the scalar minimax errors on $\B_1$ among networks with $\mathcal A\le A$ are at least
+\[
+ \frac{c_w}{L^4\log^2(2+\log A)}\quad\text{in value},\qquad
+ \frac{c_w}{L^2\log(2+\log A)}\quad\text{in first derivative}.
+\]
+If value error $C L^{-4-\eta}$, $\eta>0$, is attainable on the whole ball, then for each sufficiently large $L$ there is a target on which every such approximation has $\mathcal A\ge\exp(\exp(cL^{\eta/2}))$, with $c$ depending on $C,\eta,w$. For fixed $\kappa$ some weight between hidden layers or in the readout must then be doubly exponentially large, with a possibly smaller $c$.
+\end{thm}
+
+We prove the bound with a smooth replacement that also gives a perturbation result. A shorter value-only replacement is described afterwards.
+
+\begin{lem}\label{lem:subst}
+For each $\sigma\in\gates$ and $0<e<1/4$ there is a real analytic semialgebraic function $A_e$ with
+$\norm{A_e-\sigma}+\norm{A_e'-\sigma'}\le e$ on $\R$. Its evaluation uses a positive square root, two positive reciprocals and two polynomials of degree $O((1+\log(1/e))^3)$.
+\end{lem}
+\begin{proof}
+On $t\ge0$ put $R_+(t)=\sigma(t)-t$, $R_-(t)=\sigma(-t)$ and denote their limits by $b_\pm$. The two residuals coincide for Softplus, SiLU and GELU and are respectively $\log(1+e^{-t})$, $-t/(1+e^t)$ and $-t\Phi(-t)$. For ELU they are $0$ and $-1+e^{-t}$. In a fixed complex neighborhood of the nonnegative ray each $R-b$ is analytic and bounded by $C e^{-c\Re t}$. For the normal tail use $\Phi(-t)=\int_0^\infty\phi(t+v)\,\dd v$, whose integrand in modulus gains only $e^{(\Im t)^2/2}$ relative to the real argument.
+
+Set $F(u)=R(1/u-1)-b$ for $0<u\le1$, $F(0)=0$. With $u=(1+\cos s)/2>0$, complex perturbations of $s$ of radius $c_0 u^2$ change $1/u-1$ by $O(c_0)$. Cauchy's estimate gives
+\[
+ \left|\left(\frac{\dd}{\dd s}\right)^j F((1+\cos s)/2)\right|
+ \le C^{j+1}j! u^{-2j} e^{-c/u}\le C_1^{j+1}(j!)^3 .
+\]
+All derivatives extend by zero at $u=0$. Integration by parts with $j$ a small constant times $n^{1/3}$ gives Fourier coefficients bounded by $Ce^{-c n^{1/3}}$. Evenness converts the partial sum into a polynomial in $u$. Since $\norm{T_n'}\le n^2$, the differentiated tail has the same type of bound with smaller $c$. Thus degree $O((1+\log(1/\eps))^3)$ gives $C^1$ error $\eps$ for each $F_\pm$ on $[0,1]$.
+
+With $s_\pm=(\sqrt{x^2+\eps^2}\pm x)/2$, $u_\pm=(1+s_\pm)^{-1}$ take
+\[
+ A_e(x)=s_++b_++P_+(u_+)+b_-+P_-(u_-)-\sigma(0)
+\]
+using these polynomials. The exact residuals would give $\sigma(a)+\sigma(b)-\sigma(0)$ with $a=s_+$, $b=-s_-$. Each is within $\eps/2$ of the corresponding signed half of $x$. Also $a+b=x$, $a',b'\ge0$, and
+$a's_-+b's_+=\eps^2/(2\sqrt{x^2+\eps^2})$. Both $\sigma$ and $\sigma'$ are globally Lipschitz for all four gates. The last identity bounds the derivative discrepancy by $O(\eps)$, while $|u_\pm'|\le1$ controls substitution of the polynomials. Take $\eps$ a sufficiently small multiple of $e$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gain}]
+Use the same replacement in every neuron without changing coefficients. Comparison with the true activation gives first-layer error at most $e$ and subsequent errors $e_j\le e+\kappa\|W_j\|_\infty e_{j-1}$. The output error is at most $\mathcal A e$. This needs only value accuracy of the replacement.
+
+Put $H=\log(2+\log A)$, $n=\lceil B_w L^2 H\rceil$ and $e=1/(1024An^2)$. The replacement has the format of \eqref{eq:semi}. In particular \eqref{eq:semi} bounds the VC dimension of the replacement networks by $O_w(L^2\log(2+D_0))$, by comparing the count with $2^n$ and perturbing the readout bias to break ties. The square root is specified by its square and positive sign, each reciprocal by one product equation, and polynomial evaluation by one equation irrespective of degree. Thus $\log(2+D_0)=O(\log(2+\log(An^2)))$. As $A\ge L+1$, \eqref{eq:semi} is bounded by $C_w L^2 H(1+\log(2+B_w))$, below $n\log 2$ for sufficiently large $B_w$. A missing bump word cannot be obtained by a true network with error below $1/(256n^2)$ since $Ae$ preserves the signs. For increments the replacement costs at most $2Ae$, so derivative error below $1/(256n)$ also contradicts the corresponding count. Choosing $A=\exp(\exp(cL^{\eta/2}))$ with small $c$ proves the last claim by the product formula.
+\end{proof}
+
+Alternatively a piecewise polynomial replacement uses $O(\log(2/e))$ pieces and degree of the same order. Outside $[-T,T]$, $T=C\log(2/e)$, use the limiting affine tails. On cells of fixed small length split at zero, the analytic branches are bounded by $O(1+T)$ on disks of twice the cell radius, so Taylor truncation converges geometrically. For a fixed $K$-piece degree-$D$ gate, $D\ge1$, there are $O_w(L)K^{wL}$ branch tests up to a constant factor per sample, of degree $(2+D)^{O(L)}$ in $O_w(L)$ parameters. Lemma~\ref{lem:count} and \eqref{eq:pf} with $q=0$ bound the log count by $O_w(L^2\log(2+KD)+L\log(2+n))$. The comparison with the true gate works even for discontinuous replacements.
+
+\begin{cor}\label{cor:sensitive}
+Fix $w,C,\eta>0$ with $w$ integral and $\sigma\in\gates$. For every sufficiently large $L$ there is a single $A_e$ as above with $e=\exp(-\exp(c L^{\eta/2}))$ and a target in $\B_1$ such that every network achieving error $C L^{-4-\eta}$ on that target changes its output by at least $c' L^{-4-\eta}$ on a positive fraction of the chosen cell centers upon substitution of $A_e$. The constants may depend on $w,C,\eta$.
+\end{cor}
+\begin{proof}
+Take $n=\lfloor c_0 L^{2+\eta/2}\rfloor$ so the peak is at least twice the allowed error. For small $c$ the log count in \eqref{eq:semi} is below $n(\log 2)/3$. A ball of Hamming radius $\gamma n$ has at most $\exp(n[-\gamma\log\gamma-(1-\gamma)\log(1-\gamma)])$ words for $0<\gamma<1/2$. Thus some sign word differs from every replacement word on at least $\gamma n$ entries for fixed small $\gamma$. For non-strict output conventions perturb the free readout bias to break zero ties. On those entries the original margin is at least half the peak.
+\end{proof}
+
+\subsection{Rational internal couplings for Softplus}
+A restriction on just the couplings between hidden layers yields a sharper count. The biases and both end matrices remain free.
+
+\begin{thm}\label{thm:rat}
+For Softplus at fixed width $w$, let at most $E\ge0$ entries between hidden layers be arbitrary and all other entries between hidden layers be rational with absolute numerator and positive denominator at most $H\ge2$. On $\B_1$ the minimax error is at least
+\[
+ c_w L^{-4}\big[(E+1)^2+\log(2H)\big]^{-2}.
+\]
+\end{thm}
+\begin{proof}
+Fix the depth, rational choices and exceptional positions. Depth zero uses just an affine test. At positive depth use $c_j^2$ in place of $e^{b_j}$ for hidden biases, allowing also $c_j=0$. The exponentiated hidden outputs satisfy
+\[
+ u_j=1+c_j^2 e^{a_j x}\quad\text{or}\quad
+ u_j=1+c_j^2\prod_k u_k^{a_{jk}}.
+\]
+All $u_j\ge1$ and the output atom $b+\sum_j\lambda_j\log u_j$ is globally smooth in $p=O_w(L)$ parameters. For $r\le p$ selected samples lift each evaluation as follows. Let $D_k\le H^w$ be the least common multiple of ordinary outgoing denominators of gate $k$, or one for an empty list. Introduce $v_k=u_k^{1/D_k}$. Replace $u_j$ on the left by $v_j^{D_j}$. Ordinary exponents on $v_k$ are integers of magnitude $\le H^{w+1}$, so clear negative powers. For an exceptional arrow of weight $\tau$ introduce $e^y=v_k$ and the factor $e^{\tau D_k y}$. Use $e^y=v_j$ also for final hidden outputs, where $D_j=1$.
+
+The first-layer exponentials and these additional exponentials form a common global chain of length $q=O_w(r(E+1))$ and derivative degree at most two. All equations have degree $H^{O_w(1)}$. On the positive branch, chronological solution gives a unique smooth graph with invertible auxiliary pivots, since $v_j\ge1$ and denominators are positive. Thus regular parameter levels lift to regular intersections there. Minimize distance in the original parameters as in Lemma~\ref{lem:count}. The multiplier equations have $O_w(L^2)$ variables and degrees $H^{O_w(1)}$. Counting all nonsingular roots, even off the branch, gives
+\[
+ \log B_0\le C_w L^2\big((E+1)^2+\log(2H)\big)
+\]
+by \eqref{eq:pf}, using $E\le w^2 L$ without loss. The finite choices over depths and ordinary entries add $O_w(L\log(2H))$ to the log count. The remaining $O_w(L\log(2+n))$ from Lemma~\ref{lem:count} is absorbed at $n$ a sufficiently large multiple of the displayed bound. The bump argument proves the claim.
+\end{proof}
+
+In particular bounded rational couplings with $E=0$ exclude any improvement in the fourth power. For $H$ polynomial in $L$, a uniform power $4+\eta$ would require at least a constant times $L^{\eta/4}$ exceptional entries on some targets.
+
+\section{Size and precision of the coefficients}\label{sec:coeff}
+A fixed-cost limit need not give a useful bound on the coefficients of a finite network. Here we choose the accuracy needed for one approximation on the smoothness ball. In particular the result does not bound the cost of realizing a prescribed spline to every smaller tolerance.
+
+\begin{thm}\label{thm:size}
+Under \eqref{eq:jet}, fix $s>0$ and $m\ge1$. At each budget $L\ge1$ and width $w(m)$ the upper bound of Theorem~\ref{thm:jet} on $\B^s_m$ can be attained up to constants with a single target-independent architecture, fixed weight matrices and fixed readout. Only hidden biases need vary. All entries may be drawn from a common alphabet of size at most $\exp(C_{s,m}(L+1))$. Any alphabet attaining this rate at a fixed width must have log cardinality $\Omega(L)$ as $L\to\infty$, with constant depending also on the error constant and width.
+
+If the remainder in \eqref{eq:jet} is $O(|z|^{2+\beta_0})$ for some $\beta_0>0$, every coefficient may in addition be bounded in absolute value by $\exp(C(1+L)^C)$, where $C$ may depend on $\sigma,s,m$ and the local remainder bound and exponent.
+\end{thm}
+
+All four gates in $\gates$ have the stronger expansion on a smooth branch. Thus for a sufficiently large fixed $C$ the budget $\exp(C(1+L)^C)$ allows the fourth-power rate on $\B_m$. Under any fixed budget of this form, Theorem~\ref{thm:gain} gives a lower bound of order $L^{-4}/\log^2(2+L)$ by projection, since $\log\mathcal A$ is polynomially bounded.
+
+We prove Theorem~\ref{thm:size} in three steps. The long compositions in the table read require special care because choosing a new small scale recursively at every step could exceed the claimed bound.
+
+\subsection{A common scale for a sequence of changes of variables}
+Write $N=\lceil\sqrt M\rceil$. In this proof a quantity is called bounded on the exponential scale if its magnitude is at most $\exp(C N^C)$ for fixed $C$. For small positive tolerances we impose this bound on their reciprocals. All constants in these statements are uniform over the target ball.
+
+Consider polynomials $F_j$ from the fixed list $x+x^2,x^2,T_2,T_3,T_8$. Write $P_j=F_j\circ\cdots\circ F_1$, $P_0=\id$, and assume every intermediate orbit on an input interval stays in a fixed box. We need the shear of $x\mapsto\sum_{j=0}^d b_j P_j'(tx)$ at cost $O(d+1)$, with $d$ polynomial in $N$. Use
+\[
+ H_j(z,p)=(F_j(z)-\theta p,z),\qquad
+ H_j^{-1}(s,t)=(t,(F_j(t)-s)/\theta).
+\]
+Starting at $(tx,\eta y)$, apply the $d$ maps forwards, adding $\eta\theta^j b_j$ to the second coordinate just after step $j$, including step zero. Then apply all $d$ inverses in reverse order without the translations. Divide the outputs by $t,\eta$, respectively. For the moment take these polynomial maps exactly, with $0<t\le1$.
+
+Let $U_j$ be the first coordinate of the unperturbed forward composition through step $j$. At $\eta=0$ the translations vanish and the forward and reverse maps cancel. The contribution to the first variation from translation $j$ is
+\[
+ b_j(-\partial_p U_j,\partial_z U_j)(tx,0),
+\]
+because the forward Jacobian determinant is $\theta^j$. The initial displacement contributes $(0,y)$. At $\theta=0$, $U_j(z,0)=P_j(z)$. On a fixed enlargement of the bounded orbit box the first two derivatives of the forward maps are bounded by a constant. Iterating the mean value and product inequalities first for the orbit and then for its derivative gives errors at most $\theta C^{O(d+1)}$ from their $\theta=0$ values, provided this bound is small. This also allows initial padding $C^{-O(d+1)}$.
+
+Assume $1/t$, the input bound $R\ge1$ and all $|b_j|$ are bounded on the exponential scale. Choose $\theta$ small enough to absorb $1+\sum|b_j|$ and the requested accuracy in the derivative sum. Set $B=1+R+\sum |b_j|$. The perturbed path stays in a larger fixed box if $\eta B(C/\theta)^{C(d+1)}$ is small. Its first and second variations in $\eta$ are bounded by $B^2(C/\theta)^{C'(d+1)}$ by differentiating each composition, since even the inverse derivatives cost only $O(1/\theta)$ per step. After rescaling, the vertical Taylor remainder is at most $\eta$ times this last bound and the horizontal error at most $\eta/t$ times it. Thus both $1/\theta$ and $1/\eta$ can stay on the exponential scale. These choices are shared by all steps.
+
+For $F_j=x+x^2$ this uses only quadratic shears. Under the stronger remainder assumption the normalized probe is
+\[
+ R_u(x)=x+ux^2+O(|u|^{1+\beta_0}|x|^{2+\beta_0}).
+\]
+The relay and cancellation in Lemma~\ref{lem:tangent} implement the quadratic shear to any stated tolerance on the exponential scale with coefficients on that scale. Choose $|u|$ a sufficiently high power of the tolerance divided by a sufficiently large power of the box bound, then a more accurate relay. Propagate these errors against the ideal maps, whose Lipschitz product is at most $(C/\theta)^{O(d+1)}$ before final rescaling.
+
+To implement a polynomial of degree $1\le d\le N^{O(1)}$ with coefficients on this scale, use the coefficient system in Lemma~\ref{lem:calc}. On $|z|\le c/d$ the first $d$ iterates of $z+z^2$ have magnitude at most $2c/d$ for small absolute $c$, by summing their quadratic increments. On the half disk their derivatives are bounded by Cauchy's estimate. The integer coefficient matrix therefore has entries at most $(Cd)^d$. Its determinant is a nonzero integer, so cofactors bound the inverse by $\exp(O(d^2\log(2+d)))$. For $tR\le c/(4d)$ the solved $b_j$ are bounded by $t^{-d}$ times a factor on the exponential scale. Summing the Taylor tails gives an error bounded by
+\[
+ t(1+\max_k|[x^k]P|)\exp(O(d^2\log(2+d)))(CdR)^{d+1}
+\]
+for target polynomial $P$. Hence $1/t$ can stay on the same scale. This proves the polynomial assertion using only the quadratic maps, and in particular supplies all the other fixed-degree maps $F_j$ above without circularity. For $T_2,T_3,T_8,x^2$ on $[-1,1]$ the orbits stay there. Taking $t=1$ and a single terminal translation covers the derivative in \eqref{eq:long} and those used for the powers in Lemma~\ref{lem:cusp}.
+
+\subsection{Accuracy at the remaining operations}
+The elementary Taylor, binomial and cosine polynomials have polynomial degree in $N$ and coefficients bounded on the exponential scale. The same holds for the bounded cardinal interpolant by its cosine expansion. In Lemma~\ref{lem:cusp} take affinely independent moment nodes. The original masses are rationals of polynomial bit length since all retained indices are polynomial in $M$ and the denominators divide $4^\nu(2\nu-1)$. Clearing denominators in polynomially many such terms and solving the moment equations by minors gives polynomial bit length for each new weight. In particular division by any nonzero such coefficient in an affine conjugation is allowed within the bound. The data-dependent coefficients below will only be added.
+
+For precision bookkeeping, if an operation uses profiles on specified intervals let $H\ge2$ bound the magnitudes and first two derivatives there and the reciprocals of the available padding widths. For a box bound $R\ge1$ and tolerance $e\le1$, a product or composition in Lemma~\ref{lem:calc} can call its constituent shears with bounds $R'$ and tolerance $e'$ satisfying
+\[
+ \log(2+R')+\log(2+1/e')
+ \le C\big[\log(2+R)+\log(2+1/e)+\log H\big].
+\]
+In fact the secant error in $\Q_f(g)$ is bounded by $C\theta(1+R+H)^C$ by the mean value estimate and Taylor's formula. The difference in $u$ used to remove $f'$ has the same bound with $|u|$ in place of $\theta$ by the bound on $g''$. Translated differences for $g'$ also use just $g''$. Choose $u$ first, then secant and translation steps small enough to pay for division by $u$ and respect the padding. In $Z_u$ the remainder is $O(|u|^{1+\min(1,\beta_0)}(1+R)^C)$. There are only a fixed number of affine rescalings and additions, so the required smaller tolerances are fixed powers of $e/(2+R+H)$. The same estimate holds for the polarization formula.
+
+All profiles of large degree in these operations have degree $D\le\exp(C N^C)$ and suprema on their working intervals bounded on the same scale. For the table expressions these follow from their bounded phases, \eqref{eq:long} on $[-1,1]$, and the polynomial number of terms. For the binary product tree all partial monomials are bounded on $[-1,1]$. A degree-$D$ polynomial bounded by $B$ on an interval of length $l$ is bounded by $C(D+1)B$ on a padding $l/(C(D+1)^2)$, by its cosine expansion and $|T_d(1+v)|\le\exp(Cd\sqrt v)$ for small $v\ge0$. Markov's inequality on that enlargement bounds the first two derivatives. The working intervals in the constructions have lengths bounded below by reciprocals on the exponential scale. This supplies $H$ on that scale even for the large derivative polynomial, which must not be estimated on a fixed enlargement of $[-1,1]$.
+
+The composition height after handling the long iterates is fixed except for the balanced product tree of height $O(\log N)$. Iterating the logarithmic inequality this many times introduces only a polynomial factor. Sums of polynomially many shears have additive vertical profiles, so one may allocate tolerances by summing errors against their ideal Lipschitz bounds. In the finitely many borrowings the write error is bounded by the scratch scale times the old coordinate bound and the Lipschitz constant of the polynomial used there. Choose those scales first, then pay for their inverses in physical accuracy. Merging polynomially many affine factors of bounded width preserves the exponential scale.
+
+\subsection{Encoding one row at a time}\label{sec:alphabet}
+A coefficient of the cardinal interpolant could depend on all row codes. We replace it by a sum in which each adjustable number enters as an additive translation. In the notation of Lemma~\ref{lem:read}, let $P=3^a$ be the smallest such power at least $2r+7$. Place $c_i$ at angles $2\pi(i+2)/P$ on the positive half of the cycle, fill other positive nodes by zero and extend oddly. Discrete sine expansion gives the data at those nodes as
+\[
+ \sum_{h=1}^{(P-1)/2}\beta_h\sin(h\theta),\qquad |\beta_h|\le2.
+\]
+Round coefficients on a dyadic grid of mesh at most $e^{-AS}$ with $O_A(S)$ bits.
+
+There is a list $D_0=1,\ldots,D_{b-1}$, $b=(P-1)/2$, representing every nonzero residue up to sign once, with consecutive ratios two or three. For valuation $u=0,\ldots,a-1$ take $3^{a-u-1}$ successive terms starting at the current integer and doubling between terms. Multiply the last by three to start the next group. The order of two modulo $3^k$ is $2\cdot3^{k-1}$ since the exact power of three dividing $4^{3^j}-1$ is $3^{j+1}$ by successive cubing. The unique unit of order two is $-1$. Thus each group covers the required units up to sign, also after multiplication by its initial unit factor.
+
+Permute and sign the rounded coefficients accordingly, calling them $\widetilde\beta_j$. At the nodes the rounded data now equal
+\[
+ \sin\theta\sum_{j=0}^{b-1}\frac{\widetilde\beta_j}{D_j}T_{D_j}'(\cos\theta)
+ =\sum_{j=0}^{b-1}\widetilde\beta_j\sin(D_j\theta).
+\]
+The derivative sum uses the preceding forward and reverse construction with successive $T_2,T_3$ according to the ratios, since $T_u\circ T_v=T_{uv}$. Its cost is $O(r+1)$. At $\theta=2\pi(\widehat i+2)/P$ use bounded polynomial sine and cosine approximations. The largest frequency is $\le3^b$, so the input and derivative-polynomial errors are at most $\exp(C(r+1))$ times the inner errors. Rounding contributes $O(P e^{-AS})$ at a node. Taking $A$ sufficiently large recovers the valid row codes to every required exponential accuracy in $S$. Globally the new read is $O(r+1)$, which suffices since $K-\widehat j\ge r+1$ from the phase bounds. Thus the small angle of the bit read remains bounded. The same degree, interval and precision estimates above apply.
+
+For a fixed $M$ there are finitely many snapped data sets. Choose shifts on a grid of inverse polynomial mesh by first avoiding slightly wider bands in the torus argument. At each stage choose all scales in common, using the uniform estimates above or, under the bare expansion, the finite family and compact convergence. The only variable entries in the table computations are now additive translations. Use the same $x+x^2$ construction even for the affine part of the coarse polynomial, whose finitely many coefficients depend linearly on a fixed number of snapped heights. Carrier shifts are translations too. All template matrices can therefore be fixed. Separate adjacent variable translations by fixed near-identity relays if needed, so after merging affine factors each bias depends on only a bounded number of local choices. A final relay absorbs any variable output bias. These changes cost only a constant factor in depth. There are $O_{s,m}(N)$ positions and $\exp(O_{s,m}(N))$ choices per position, proving the upper claims of Theorem~\ref{thm:size} after adjusting $M$.
+
+Conversely an alphabet of size $A$ permits at most $\exp(O_w((L+1)\log(2+A)))$ scalar networks, including architecture choices. The signed bumps at a sufficiently small constant times $L^2$ cells require all their sign words to reach the asserted accuracy. This proves the necessity in Theorem~\ref{thm:size}.
+
+\begin{cor}\label{cor:bits}
+For $\sigma\in\gates$, at width $w(m)$, optimize over fixed matrices, fixed readout and fixed nonprogrammable biases. If each remaining hidden bias must be an integer in $\{0,\ldots,2^b-1\}$, $1\le b\le L$ integral, the minimax error on $\B_m^s$ is $\asymp_{s,m}(bL)^{-s}$.
+\end{cor}
+\begin{proof}
+There are at most $2^{w(m)bL}$ programs, giving the lower bound by bumps. Conversely the translations above can be written as $vz$ with fixed vectors $v$ and unsigned integers $z$ of $O_{s,m}(N)$ bits. Use dyadic rounding also for shifts, split the coarse data into individual snapped heights and absorb sign offsets into fixed biases. Expand $z$ in base $2^b$, incorporating place values into $v$. For one digit in a desired preactivation $Wx+c+vz$, take $Be_j=v$ with $B$ invertible if $v\ne0$. The three layers
+\[
+ p=\sigma(R{\bf1}+B^{-1}Wx),\quad q=\sigma(p+ze_j),\quad
+ u=\sigma(c+B(q-R{\bf1}))
+\]
+approximate the required activated output as $R\to\infty$ since $\sigma(t)-t\to0$ at $+\infty$. The middle bias is literally the digit. Use fixed relays between commands and choose accuracies jointly on the finite family. The depth is $O_{s,m}(N+N^2/b)$. Take $N$ a power of two of order a sufficiently small multiple of $\sqrt{bL}$ and $M=N^2$, using zero for bounded small budgets. Only the programmable biases have a bit limit.
+\end{proof}
+
+\section{What can be done with two planar coordinates?}\label{sec:plane}
+For a single output a shear can keep the input. For a planar output at width two, the path itself has to be drawn. We first show how to bend one coordinate while preserving the other.
+
+\begin{prop}[Coordinate simulation]\label{prop:coord}
+For $\sigma\in\gates$ let $q$ be its hinge cost bound from Proposition~\ref{prop:hinge}. For $0\le\alpha<1$ the map $(x,y)\mapsto(\max(x,\alpha x),y)$ costs at most $1+8q$. A coordinatewise leaky rectifier or ReLU layer of any width $w\ge2$ costs at most $3(1+8q)$ layers at that width, or $2(1+8q)$ for even $w$.
+\end{prop}
+\begin{proof}
+Suppose $(s,p)\mapsto(G(s),p)$ is available, $G\in C^1$, $G'>0$. For an increasing onto piecewise affine $h$ with one break $b$ and positive slopes, put $u=h(b)$, $c=G'(u)$ and $A(s)=u+(G(s)-G(u))/c$. Use
+\[
+ s=h(x)-\theta y,\quad p=(x-h^{-1}(s))/\theta,\qquad
+ x=h^{-1}(s)+\theta p,\quad y=(h(x)-s)/\theta .
+\]
+Each direction costs two hinge shears. Replace $s$ by $A(s)$ between the two operations, and multiply the returned first coordinate by $c$ and add an arbitrary constant. It tends uniformly on compacts to $F(x)=c h^{-1}(A(h(x)))+\mathrm{const}$, with $F'(x)=G'(h(x))$ by cancellation of slopes, also at $b$ since $A'(u)=1$.
+
+To check the second coordinate, $p$ stays bounded and the two base points $h^{-1}(s),h^{-1}(A(s))$ are on the same side of $b$. If neither displacement by $\theta p$ crosses $b$, the same slope gives exactly $y$. A crossing implies $|s-u|=O(\theta)$ or $|A(s)-u|=O(\theta)$, hence $A(s)-s=o(\theta)$ in either case. The Lipschitz bounds for $h,h^{-1}$ show that replacing $A(s)$ by $s$ changes the returned second coordinate by $o(1)$, and with $s$ the operations cancel.
+
+One layer gives $(e^x,y)$ in closure. As $M\to\infty$ the appropriate probes in the order ELU, Softplus, SiLU, GELU are
+\[
+ e^M(1+\sigma(x-M)),\quad e^M\sigma(x-M),\quad
+ -e^M\sigma(x-M)/M,\quad -\sigma(-M+x/M)/\phi(M).
+\]
+The convergence is uniform on compacts by the same tail estimates as before. For $0<\alpha<1$ let $h_\eps$ interpolate $(-\eps,\log\alpha)$ and $(\eps,0)$ with slope $\eps$ outside. It is a composition of two single-break changes, by factoring successive slope ratios. If $h_\eps=h_2\circ h_1$, start with $G=\exp$ and use $h_2$ first, then $h_1$. The derivative becomes $\exp(h_\eps(x))$. Normalize the value at zero to zero. Bounded convergence on compact intervals gives uniform convergence of the integrals to the leaky rectifier. Letting $\alpha\downarrow0$ gives ReLU. Work on disjoint pairs in two rounds, treating any odd remaining coordinate with a previously processed partner in a third round. Unused coordinates are relayed.
+\end{proof}
+
+\begin{prop}\label{prop:width}
+For the gates above the middle rule of Table~\ref{tab:rates} scalar uniform density first holds at width two. For its strictly increasing gates planar density first holds at width three.
+\end{prop}
+\begin{proof}
+Density at the asserted upper widths follows by polynomial approximation and scaling. Width one with a monotone gate gives only monotone functions. SiLU and GELU each have one strict minimum and are strictly monotone on either side. For SiLU the derivative has the sign of $1+e^x+x$. For GELU it is $\Phi+x\phi$, with derivative $(2-x^2)\phi$ and negative left tail. In each case the minimum is nondegenerate.
+
+A scalar chain of such maps and nonconstant affines with unique opposite endpoint extrema must be strictly monotone, as must every prefix. Each prefix endpoint value occurs only once, since repetition would repeat a final extreme. By continuity the prefix endpoints are then opposite unique extrema. Inductively no subsequent gate can turn inside the attained interval. For $f(t)=(4t-9t^2+6t^3)/18\in\B_1$, the endpoint values are $0,9/162$ and the interior extrema at $1/3,2/3$ are $5/162,4/162$. At error below $1/324$ the last minimum precedes $1/3$ and the first maximum follows $2/3$. Between them the chain would have to increase, contradicting the interior drop.
+
+For strictly increasing gates, pad a width-two network and perturb all affine maps to full rank on a given compact. The resulting planar path is injective. A small multiple of $(u(t),tu(t))$ with $u(t)=(t-1/3)(t-2/3)$ has a transverse double point. On a small rectangle around $(1/3,2/3)$ the difference of path values has an isolated zero of degree $\pm1$, preserved by small uniform perturbations. Thus a positive error remains for width two.
+\end{proof}
+
+\begin{thm}[Planar outputs]\label{thm:plane}
+For SiLU and exact GELU at width two there are absolute $c,C>0$ such that
+\[
+ c(L+1)^{-3}\le E_L\le C L^{-2}\qquad (m=2,\ L\ge1).
+\]
+The lower bound holds even for a depth-dependent family of smooth immersions with minimum speed at least $c/(L+1)$. Consequently width two gives uniform density and width three is the first width attaining a uniform fourth power.
+\end{thm}
+\begin{proof}
+\emph{Upper bound.}
+The coordinate fold $(|x|,y)$ costs a constant. At the nondegenerate minimum the second-order Taylor limit gives $(x^2,y)$ in one layer. Let $h$ be odd, increasing and piecewise linear with slope $1/(2\eps)$ on $[-\eps,\eps]$ and $\eps$ outside. Let $r(0)=0$ and give $r$ slope $2\eps$ below $1/4$ and $1/\eps$ above it. Then $r(h(x)^2)=\int_0^{|x|}2h(s)\,\dd s\to |x|$ locally uniformly. The two piecewise linear coordinate changes cost a constant by Proposition~\ref{prop:coord}, reflecting a bend when its slope ratio is reversed.
+
+Interpolate at $k+1$ equally spaced times to error $O(k^{-2})$ and perturb the vertices arbitrarily little to make them distinct with no adjacent collinear edges. We straighten one turn at a time. A two-dimensional convex hull has an exposed vertex $v$ other than the two path endpoints. Choose a linear functional $n$ strictly negative on all other vertices relative to $v$. For incoming and outgoing velocities $a,b$ we have $n(a)>0>n(b)$. Put
+\[
+ \lambda=-n(a)/n(b),\qquad R(z)=z-(a-\lambda b)n(z-v)/n(a).
+\]
+This oblique reflection reverses the signed height and sends $a$ to $\lambda b$ by its linear part. Reflect the temporal prefix up to $v$, leaving the suffix fixed. The two parts now lie on opposite sides, so vertices remain distinct. Only the turn at $v$ is removed, with its velocities now positively collinear. The old path is recovered by folding the positive half-plane back by $R$, an affine conjugate of a coordinate fold. A previously straightened vertex cannot be strictly exposed. After at most $k-1$ steps we obtain a line traversed with a piecewise affine scalar parameter. Write that parameter by $O(k)$ hinges, then apply the recorded folds in reverse order. Taking $k$ proportional to $L$ proves the upper bound. Polygonal density gives the qualitative assertion as well.
+
+\emph{Counting enclosing loops.}
+Say a path has $k$ nested loops in time if there exist $t_0<\cdots<t_k$ such that in each $[t_{i-1},t_i]$ a subpath with equal endpoints has trace $C_i$ and the suffix from $t_i$ lies in a bounded connected component of $\R^2\setminus C_i$. Simplicity is unnecessary. A depth-$L$ path has at most $L$ such loops. Indeed, its final affine map must be invertible if any bounded component exists. Undo it. The trace now lies in the closed quadrant above the two gate minima. The first bounded component lies in the convex hull of $C_1$ by separation, and being open, lies in the open quadrant. Hence on the suffix both preactivations stay on fixed strict branches. Their inverse branches define a homeomorphism on an open rectangle containing that suffix, even if a branch has a finite limiting value. For each later loop the closure of the enclosed component is contained in the compact convex hull of the loop inside that rectangle. Its image is bounded and open with boundary contained in the inverse loop, so the inverse suffix retains at least $k-1$ loops. Induct on the layers on this subinterval, starting with an affine segment.
+
+\emph{Robust examples.}
+Set $k=L+1$, $\delta=c_0 k^{-3}$, $s=3\pi kt$ and $R_i=(20k-10(i-1))\delta$. On $s=3\pi(i-1)+\xi$, $0\le\xi\le3\pi$, use the complex notation
+\[
+ \gamma(t)=(R_i+\delta h(\xi))e^{\mathrm i s}.
+\]
+Choose one smooth $h$ zero on $[0,\pi/2]$, equal to $2$ and $-2$ near $2\pi+\pi/16$ and $2\pi+7\pi/16$, respectively, within $[-2,2]$ up to the latter point, then decreasing to the constant $-10$ near $3\pi$. All jets match. The radius is at least $10k\delta$, so the speed is at least $30\pi k^2\delta$. Derivatives of order $j$ are bounded by $C_j k^j R_1$, giving unit bounds through order two for small $c_0$.
+
+Any continuous perturbation within $\delta/100$ in Euclidean norm has a lifted argument $s+\varphi(s)$ with $|\varphi|<\pi/100$ and radial error at most $\delta/100$. In each block compare the first strip $\xi=\alpha\in[0,\pi/2]$ to the return strip $\xi=2\pi+\beta$, $\beta\in[\pi/16,7\pi/16]$. The argument difference after removing one turn has opposite signs on the two $\alpha$ faces, and the radial difference has opposite signs on the two $\beta$ faces. The rectangle intermediate value theorem gives a common zero. The intervening loop winds once about zero, staying outside radius $R_i-3\delta$. After the block, the suffix including the final endpoint stays inside radius $R_i-7\delta$. This disk lies in a bounded complementary component by the winding number. Thus all $k$ loops persist, impossible at depth $L$. Maximum-norm error below $\delta/200$ would imply the required Euclidean bound.
+\end{proof}
+
+Taking $\delta=c_s k^{-(s+1)}$ instead yields the corresponding obstruction of order $(L+1)^{-s-1}$ on $\B^s_2$, by the same derivative estimates and interpolation between successive derivatives for a H\"older seminorm. For $s=2$ the examples also imply $C(v)\gtrsim v^{-1}$ for any all-depth bound $C(v)L^{-4}$ on curves of speed at least $v$, by choosing $k$ comparable to $1/v$ with $c/k\ge v$.
+
+\begin{thm}[Regular curves]\label{thm:regular}
+For the same two gates at width two, let $\gamma$ be $C^{1,1}$ with $v\le|\gamma'|\le1$ and $\Lip(\gamma')\le1$ in Euclidean norm, $v>0$. Then $e_L(\gamma)\le C L^{-4}$ if $L\ge C_0 v^{-4}$, and $e_L(\gamma)\le C v^{-8}L^{-4}$ for all $L\ge1$, with absolute constants.
+\end{thm}
+\begin{proof}
+Use a unit normal to the endpoint chord, choosing an arbitrary direction for coincident endpoints. Let $h$ be the largest absolute normal displacement from the chord line. If $h>r=v^2/64$, reflect the prefix ending at a maximizing time about the supporting line there. The velocity is tangent, so the join preserves the derivative and its Lipschitz bound, as well as speed. Both old endpoints have the same signed distance from the supporting line. The squared endpoint distance increases by $4h^2$ and cannot exceed the squared length, at most one. After $O(v^{-4})$ reflections the resulting $(s(t),y(t))$ has $|y|\le r$. Each inverse fold is nonexpanding in Euclidean norm.
+
+On a side of length $2\sqrt r$ available at each $t$, Taylor's inequality gives $|y'|\le2\sqrt r$. Thus after orientation $s'\ge v/2$ and $|y'/s'|\le1$. To avoid a large second derivative in the graph, put $n=\lceil4/v\rceil$, $s_i=s(i/n)$ and let the increasing piecewise linear map $w$ send $s_i$ to $i/n$. Set $G=y\circ s^{-1}\circ w^{-1}$. On row $i$ put $a_i=n(s_{i+1}-s_i)$. Then $a_i/s'$ is bounded absolutely since $s'$ varies by at most $1/n$, and $|a_i-a_{i-1}|\le1/n$. On each row
+\[
+ G'=a_i y'/s',\qquad G''=(a_i/s')^2(y''-(y'/s')s'')\quad\text{a.e.}
+\]
+The second derivative is bounded and the derivative jumps have total size at most one. Subtract the corresponding translated hinges to leave a uniformly bounded $C^{1,1}$ profile after centering.
+
+Use the scalar fourth-power estimate for centered $s$, returning the other coordinate to zero by an affine map. Clamp the approximant to $[s_0,s_n]$ using two bends in closure. Apply $w$, the shear of the approximated smooth part of $G$ plus the hinges, then $w^{-1}$ on the first coordinate. The graph $y\circ s^{-1}$ is $1$-Lipschitz, so the initial error enters without a factor $1/v$. Both warps cost $O(n)$ by factoring their successive slope ratios. The scalar estimates apply to $C^{1,1}$ by Theorem~\ref{thm:jet}. For large enough $C_0$ the two scalar calls can each use a fixed fraction of the depth. Undo the reflections and translations. At smaller depths the polygonal estimate $O(L^{-2})$ implies the second stated bound.
+\end{proof}
+
+Another uniform fourth-power case is $(f(t),q(t))$ for $f\in\B_1$ and any quadratic $q$. For $L\ge2$ apply the scalar shear at budget $L-1$ on $(t,0)$ and use one extra layer at the gate minimum to replace $t$ by a translated and rescaled square, relaying the other output. Affine $q$ needs no extra layer. Choose the realization accuracy after fixing $q$, so the error constant is independent of its coefficients. At $L=1$ use the same square probe with zero in place of $f$.
+
+\section{Open questions}\label{sec:questions}
+The uniform estimates leave three different gaps.
+
+\begin{question}
+For each $\sigma\in\gates$ and fixed $m$, is $E_L\gtrsim L^{-4}$ at width $w(m)$ with arbitrary real coefficients? Can the logarithmic gap in Theorem~\ref{thm:gain} be removed for a fixed exponential-of-polynomial budget?
+\end{question}
+\begin{question}
+For SiLU and exact GELU with two outputs at width two, what is the correct order between $L^{-3}$ and $L^{-2}$? How small can the threshold in Theorem~\ref{thm:regular} be as the minimum speed decreases?
+\end{question}
+\begin{question}
+Which gates in the first group of Table~\ref{tab:rates} admit fourth-power uniform accuracy for three outputs at width three? Does a two-layer Softplus network of width two suffice for the hinge shear in compact-uniform closure?
+\end{question}
+
+\appendix
+\section{Limits of coordinate and shear simulation}\label{app:sim}
+The distinction between adding a hinge and applying a hinge to a single wire is essential. Even on one wire, fixed and growing depths behave differently.
+
+\begin{prop}\label{prop:one}
+On a compact interval with zero in its interior and $0<\alpha<1$, the leaky corner $\max(x,\alpha x)$ is separated in uniform norm from all width-one Softplus and unit ELU chains. For SiLU and exact GELU it is separated at each fixed depth, but is in the closure over all depths.
+\end{prop}
+\begin{proof}
+For ordered points define
+\[
+ R(x_1,x_2,x_3,x_4)=
+ \frac{(x_2-x_1)(x_4-x_3)}{(x_3-x_1)(x_4-x_2)} .
+\]
+It is invariant under reversal and nonsingular affine maps. For a strictly monotone $g$ with $v=|g'|^{-1/2}$ positive convex, integration of the inverse square of its chord gives
+$|g(b)-g(a)|\ge(b-a)/(v(a)v(b))$. Hence
+$\partial_a\partial_b\log(|g(b)-g(a)|/(b-a))\le0$. Integrating on $[x_1,x_2]\times[x_3,x_4]$ shows that $1-R$ cannot decrease. For Softplus $v=\sqrt{1+e^{-x}}$, and for ELU $v=\max(1,e^{-x/2})$. This comparison survives composition and limits with distinct values. On $(-2h,-h,0,h)$ the corner changes $1-R$ from $3/4$ to $(1+2\alpha)/(2(1+\alpha))<3/4$, proving the first assertion.
+
+\emph{Fixed depth for the gates with a minimum.}
+We show more generally that any strictly increasing uniform limit of chains of depth at most $D$ is analytic with positive derivative in the interior. On each compact interior subinterval $J$ the chains are eventually strictly increasing with monotone prefixes. In fact, on a slightly larger compact interval their last minimum and first maximum eventually straddle $J$, so the endpoint argument of Proposition~\ref{prop:width} applies.
+
+On either monotone branch of $\sigma$ there is a constant $K$ with $R(\sigma(x_i))\le K R(x_i)$. To verify it put $p=|\sigma'|$, $u=p^{-1/2}$. We construct a positive convex function $v$ comparable to $u$. At the nondegenerate minimum $c$, $u''/u\sim3/(4(x-c)^2)$. On the right keep $u$ near $c$ and continue constantly, since $p$ is bounded above and below away from $c$. On the far left for SiLU,
+$p=e^x(-1-x-e^x)/(1+e^x)^2$, so $(\log p)'\to1$, $(\log p)''\to0$. For GELU with $s=-x$,
+$p=s\phi(s)-\Phi(-s)\sim s\phi(s)$, $p'=(s^2-2)\phi(s)$ and $p''=(s^3-4s)\phi(s)$. Thus $u$ is decreasing and convex sufficiently far left in both cases, using $u''/u=3(p'/p)^2/4-p''/(2p)$. On the left branch keep $u$ near both ends and connect equal large levels by a horizontal segment. The change is on a compact interval. Taking $h'=v^{-2}$, the chord comparison gives $R(h(x_i))\le R(x_i)$, while $|\sigma'\! /h'|=pv^2$ is bounded above and away from zero. The ratio of these bounds squared suffices for $K$. Endpoints follow by continuity.
+
+Normalize a branch on an interval $[l,l+d]$ by
+\[
+ T(t)=\frac{\sigma(l+dt)-\sigma(l)}{\sigma(l+d)-\sigma(l)},\qquad 0\le t\le1 .
+\]
+Reversed input gives $1-T(1-t)$. Along a subsequence each factor either converges uniformly to a strictly increasing map analytic with positive derivative on $(0,1)$, or sends every quadruple converging to four distinct interior points to a quadruple with $R\to0$. Here are the cases.
+
+Finite distinct limiting endpoints are immediate. At coalescing regular endpoints the limit is the identity. At $c$, if distance to $c$ divided by $d$ tends to $\lambda<\infty$, the limit up to reflection is $((\lambda+t)^2-\lambda^2)/(2\lambda+1)$ by Taylor expansion. If the ratio diverges, relative variation of $p$ tends to zero. On the right branch for $d\to\infty$ use boundedness of $\sigma(x)-x$, and for $l\to+\infty$ with bounded $d$ use $\sigma'\to1$.
+
+On the left with $l\to-\infty$ take $\kappa=d$ for SiLU and $\kappa=|l|d$ for GELU. If $\kappa\to k<\infty$, integrating the logarithmic derivative gives $p(l+dt)/p(l)\to e^{kt}$ uniformly, since $(\log p)'/|x|\to1$ for GELU. The normalized integral has limit $(e^{kt}-1)/(e^k-1)$, interpreted as $t$ at zero. If $\kappa\to\infty$, then $d(\log p)'(l+dt)\to+\infty$ uniformly on compact interior intervals, using $l+dt\le-\delta|l|+O(1)$ for $t\le1-\delta$. For $t_1<t_2<t_3<t_4$ in such an interval the ratio of the first two successive increments in absolute value is at most $1/(\exp(B(t_3-t_2))-1)$ when the logarithmic derivative in $t$ is at least $B$. This bounds $R$ from above and gives collapse even for moving points with distinct limits.
+
+Normalize every prefix by its endpoints on $J$. The normalized chain is a composition of at most $D$ factors of the stated types. Pass to fixed length, orientations and subsequences. Before the first collapsing factor, four distinct interior points still have distinct interior limits. Later factors enlarge $R$ by at most $K^D$, contradicting strict increase of the limit. Only regular factors remain, giving the asserted analyticity.
+
+\emph{Arbitrary depth.}
+In fact the two gates approximate every continuous monotone map on a compact interval at width one. At a regular point $u$ of a smooth gate $s$, a normalized layer has expansion
+\[
+ N_h(x)=\frac{s(u+hx)-s(u)}{hs'(u)}
+ =x+a h x^2+b h^2x^3+O_K(h^3),
+ \qquad a=\frac{s''}{2s'},\quad b=\frac{s'''}{6s'}
+\]
+with derivatives evaluated at $u$. Both signs of the quadratic step are available. Moreover
+\[
+ N_{-h}N_h(x)=x+\tfrac13\left(s'''/s'-\tfrac32(s''/s')^2\right)h^2 x^3+O_K(h^3),
+\]
+where juxtaposition denotes composition. The parenthesis is negative at zero for both gates, since $s'''(0)=0$ and $s''(0)\ne0$. It is eventually positive on the right. For SiLU, $s'''=(x-3)e^{-x}+O(xe^{-2x})$ and $s''=(2-x)e^{-x}+O(xe^{-2x})$. For GELU, $s'''=(x^3-4x)\phi$ and $s''=(2-x^2)\phi$.
+
+These steps approximate both time directions of the local flows of $x^2,x^3$ on compacts where trajectories stay bounded. A local error $O(\Delta^{1+\eta})$ over a step $\Delta$ sums to $O(\Delta^\eta)$ in bounded time using the $1+O(\Delta)$ Lipschitz bound of the exact flow on a padded compact. Fields $1,x$ have affine flows. Splitting exact flows gives the sum with local error $O(\Delta^2)$. Following $p,q,-p,-q$ for time $h$ each gives $x+h^2(pq'-qp')+O(h^3)$, and reversing the commutator gives the other sign. Approximate the finite constituent flows only after fixing the steps. Since $[x^2\partial_x,x^j\partial_x]=(j-2)x^{j+1}\partial_x$ for $j\ge3$, all polynomial fields are available.
+
+Extend a nondecreasing target constantly to both sides, mollify and add a small positive linear term. The resulting smooth $f$ is affine in the tails with derivative bounded below. For $F_t=(1-t)\id+t f$ the velocity $(f-\id)\circ F_t^{-1}$ is continuous in time and uniformly Lipschitz in space on a compact neighborhood of the trajectories. Approximate it uniformly there by piecewise constant-in-time polynomial fields, using polynomial density. The flow discrepancy is bounded by a constant times the velocity error by Gronwall's inequality up to first exit, precluding exit for sufficiently small error. Composing the polynomial flows approximates $f$. A final reflection covers decreasing maps.
+\end{proof}
+
+The nondegenerate minimum gives $x^2$ in one scalar layer in closure, so composition with $\sqrt{x_+}$ gives $|x|$ at unrestricted depth. By \cite[Lemma 8]{lp}, leaky rectification and absolute value together give width-one $L^p$ density on an interval for $1\le p<\infty$. Substituting the above scalar approximations in each finite word on successive compact images proves the same for SiLU and exact GELU.
+
+\begin{prop}\label{prop:oneSP}
+On $[-2,2]\times[-1,1]$ a single width-two Softplus layer cannot approximate the hinge shear arbitrarily well.
+\end{prop}
+\begin{proof}
+Suppose $N_j\to S_{x_+}$. The output matrices must eventually be nonsingular and both input rows nonzero, since the target has three noncollinear values. For each neuron choose a unit output covector annihilating the other column. Pass to convergent subsequences of covectors and normalized input directions. The extracted ridge limits are constant on interior segments perpendicular to the limiting directions, by perturbing each displacement to be perpendicular before passing to the limit. But $s x+t(y+x_+)$ has gradients $(s,t)$ and $(s+t,t)$, nonparallel unless $t=0$. Orient the covectors so both restrictions to $y=0$ tend to $x$.
+
+These restrictions are convex or concave. Secants on both sides give uniform derivative convergence to one on compact interior intervals. Thus for the logistic factors $p_i$ of the two units on this line, $p_i(x)/p_i(0)\to1$ there. For $G_j=(N_j)_2(x,0)$ put
+\[
+ H_j=p_1p_2/(p_1(0)p_2(0)),\qquad P_j=G_j'/H_j .
+\]
+Since $G_j'=A_jp_1+B_jp_2$, $P_j$ is a sum of at most three real exponentials. Unless zero it has at most two zeros by successive division by the smallest exponential and Rolle's theorem. Hence $\int_I|G_j'|\le6\sup_I|G_j|$ on compact interior intervals. As $H_j\to1$, $P_j-G_j'\to0$ locally in $L^1$, so $P_j\to\mathbf1_{x>0}$ distributionally.
+
+The kernel $P_j(u+v)$ has rank at most three when integrated against any four test functions in each variable. Use smooth unit-mass pulses with sufficiently small supports centered at $i/10$ and $-k/10+1/30$ for $1\le i,k\le4$. Convolution of the pulses is a valid distributional test. The limiting matrix has entries $\mathbf1_{i\ge k}$, of rank four, a contradiction.
+\end{proof}
+
+\begin{prop}[Squareplus]\label{prop:sq}
+Let $\sigma(x)=(x+\sqrt{x^2+4c})/2$, $c>0$, and $I$ be a nondegenerate compact interval. A continuous profile $f$ has a finite-cost width-two shear on $I\times\R$ if and only if it is rational without poles on $I$. On $[-3,3]^2$ approximation of the hinge shear within $\eps$ requires depth at least $2\log\log(1/\eps)/\log4-O(1)$ for small $\eps$. No fixed depth suffices there for the leaky coordinate of Proposition~\ref{prop:one}.
+\end{prop}
+\begin{proof}
+Perturb padded affine factors to full rank on a fixed box. The resulting map is injective with open image, and its inverse is rational there since $\sigma^{-1}(s)=s-c/s$ for $s>0$. Restricted to a line, backward substitution has degree at most $4^{d+1}$ at depth $d$, since combining two fractions at most doubles degree and so does the scalar inverse. Chronological denominators never vanish along an inverse path.
+
+Take a box $I\times[-B,B]$ with $B>\norm f+1$. On every compact interior horizontal segment $(x,0)$ of the target image, sufficiently close maps cover the segment by invariance of degree under the straight boundary homotopy. Their inverses converge uniformly there by uniform continuity of the target inverse. Normalize the numerator and denominator coefficients of the second inverse component jointly and take a subsequential limit $(p,q)$. Local boundedness forces $q\not\equiv0$, since otherwise $p$ vanishes on every interior segment as well. We obtain $-f=p/q$ off the finitely many denominator zeros. Continuity removes any singularities, including endpoints. For the leaky coordinate $(\max(x,\alpha x),y)$ the first inverse component on a small segment across zero has unequal slopes, which is impossible for a rational function. The same necessity argument works for an increasing gate with rational inverse in any fixed equal dimension, keeping extra coordinates fixed on the test segment.
+
+For the hinge use $x\in[-1,1]$. The inverse shear is Lipschitz, so if $R(x)$ is the second inverse component, $-2R(x)-x$ approximates $|x|$ within $O(\eps)$. For rational order at most $n>4$ the error exceeds $\half e^{-9\sqrt n}$ by \cite[Theorem B]{rational}. Substituting $n=4^{d+1}+1$ gives the depth estimate.
+
+Conversely $\sigma(Ms)/M=s+c/(M^2s)+O(M^{-4})$ uniformly on positive compact intervals. Lemma~\ref{lem:tangent} gives a reciprocal shear there. For reduced $P/Q$ with no poles, take $Q>0$ on a neighborhood of $I$ by changing both signs if necessary. Compose the reciprocal with $Q$ by Lemma~\ref{lem:calc} on that neighborhood, then multiply by $P$.
+\end{proof}
+
+\subsection*{Other entries of Table~\ref{tab:rates}}
+The function $x+(\sqrt{1+x^2}-1)/2$ is strictly increasing with limiting slopes $1/2,3/2$. Dilation gives a rescaled leaky rectifier in one layer. SmeLU, equal to $0,(x+b)^2/(4b),x$ on the successive intervals cut by $\pm b$ for $b>0$, has the one-sided quadratic expansion used for ELU at $b$. Hard-swish, equal to $0,x(x+3)/6,x$ on the intervals cut by $\pm3$, has slopes $3/2,1$ at $3$, yielding a leaky rectifier after reflection. Each has a regular quadratic expansion somewhere and is semialgebraic, so Theorem~\ref{thm:jet} gives exact fourth-power order at $w(m)$.
+
+Nondecreasing gates are compact-uniform limits of strictly increasing ones by addition of $\eps x$. For hard-swish add $\eps|x+3/2|$ to get a gate strictly monotone on both sides of one minimum. For each fixed network the perturbation vanishes locally uniformly. Thus the corresponding scalar and planar obstructions in Section~\ref{sec:plane} apply, including the loop count for hard-swish in the following sense. A network close enough to the example would remain close after perturbing its gate, contradicting that count.
+
+Mish is $xT(x)$ with $T(x)=\tanh(\spn(x))$. Its first two derivatives at zero are $3/5,16/25$. It is covered by \eqref{eq:words} using three operations per gate. With $z=e^x$, $T'>0$ and $T/T'=(z+2)((z+1)+1/(z+1))/4$ is increasing. Hence $x+T/T'$ has one simple zero, giving the same strict minimum structure as for SiLU. On the right, $T(x)=1-2e^{-2x}+O(e^{-3x})$, so the probe $2(\mathrm{Mish}(M+x/2)-M)$ has first deviation $-4Me^{-2M}e^{-x}(1+O_R(M^{-1}))$ on $|x|\le R$. On the left $T(x)\sim e^x$, giving an exponential coordinate as for SiLU. The proofs of Propositions~\ref{prop:hinge}, \ref{prop:coord} and Theorem~\ref{thm:plane} therefore apply.
+
+The clipped linear gate $\max(0,\min(1,x))=1-(1-x_+)_+$ is exactly simulated by two ReLU layers at the same width. The scalar width-two lower bound of \cite[Theorem 2]{comp} gives $cL^{-3}/\log^2(L+2)$ for this gate and its nondegenerate affine rescalings, including hard-tanh, hard-sigmoid and ReLU6. Conversely, scaling the argument down and the output up implements ReLU on any compact interval. With width $m+1$ one can add the successive vector slope changes of a linear interpolant on $k$ cells in $O(k)$ layers. Start with the input and the affine first piece. Update the first coordinate from $(t-i/k)_+$ to $(t-(i+1)/k)_+$ by subtracting $1/k$ and rectifying. Add its vector multiple to the other coordinates, which use translated positive ranges for relays. This gives the stated second power.
+
+\section{Two obstructions on planar domains}
+The input dimension matters in a coordinate simulation. A transformation on a curve may fail on a box, even at unlimited depth.
+
+\begin{prop}\label{prop:box}
+In equal input, hidden and output dimension, assume a continuous gate is strictly monotone on either side of its unique minimum. If a connected set $U$ has nonempty open network image, the network is injective on $U$. In particular for planar width-two SiLU or exact GELU networks $F$,
+\[
+ \norm{F-(4x-9x^2+6x^3,y)}\ge1/32
+ \quad\text{on }[0,1]\times[-1,1].
+\]
+On $1\le|z|\le2$, uniform Euclidean error below $1/16$ for the complex map $z^2$ is also impossible.
+\end{prop}
+\begin{proof}
+An open image requires a nonsingular last affine map. Undoing it gives an open subset of the closed coordinate half-spaces above the minima, so the minima are avoided. Connectedness selects a strict branch in every coordinate. Its inverse preserves openness. Repeating through the layers proves injectivity.
+
+For the cubic example write $H=(4x-9x^2+6x^3,y)$, $V=(1/4,3/4)\times(-1/2,1/2)$ and $w=(1/2,0)$. At error below $1/32$ the source boundary maps outside $\overline V$. All preimages of $w$ lie in $T=[1/6,5/6]\times[-1/8,1/8]$ and $F(T)\subset V$. In fact the cubic takes values $4/9,5/9,4/9,5/9$ at $1/6,1/3,2/3,5/6$, with the two middle points its only interior extrema. The component $U$ of $F^{-1}(V)$ inside the rectangle containing $T$ has boundary mapped outside $V$. Boundary homotopy from $H$ and excision give degree one at $w$, hence throughout $V$. Thus $F(U)=V$ and $F$ is injective there. But on each of the three consecutive subrectangles of $T$ the boundary stays at distance at least $1/18$ from $w$ under $H$, with degrees $1,-1,1$. Each therefore contains a preimage under $F$, a contradiction.
+
+For the annulus take $V=\{3/2<|w|<7/2\}$, $w=9/4$ and $T=\{4/3\le|z|\le5/3\}$. The same argument gives degree two on the component containing $T$, and each disk of radius $1/8$ centered at $\pm3/2$ has degree one since $|z^2-9/4|=|z-3/2||z+3/2|$. In contrast, on the unit circle two square probes give $(2x^2-1,(x+y)^2-1)$ in one layer in closure.
+\end{proof}
+
+\section{Real powers and local multiplicities}
+We finish with two more specific questions about complexity. How many signs can a sum of real powers encode along a line? How flat can a single zero of an entire network be?
+
+\begin{prop}\label{prop:powers}
+For Softplus, $S_{\spn}$ costs at most eleven. The profiles $(1+e^{ax+b})^\lambda$ for real $a,b,\lambda$ have both shears and reversible gains $(x,y)\mapsto(x,(1+e^{ax+b})^\lambda y)$ at an absolute cost. A single expression
+\[
+ F(t)=\sum_{i=1}^d c_i e^{b_i t}\prod_{j=1}^s(1+d_j e^{a_jt})^{\beta_{ij}},
+ \quad d_j>0,\quad d\ge1,
+\]
+with real coefficients and exponents has $O(d^2(1+d^2)^s)$ strict sign changes.
+\end{prop}
+\begin{proof}
+In \eqref{eq:soft} take $k=1$ and write $u=\spn(x)$, $z=e^x$. A second three-layer construction uses $W=e^d$ in the notation of that proof and relays $s-4\eps U$ instead of $s$, taking the last exponent parameter equal to one. Shifting $s$ in $-e^s-e^{-s}$ contributes $4\eps U(e^s-e^{-s})+O_K(\eps^2)$, so the limiting shear has profile $H=(z-z^{-1})u$. Now $H'=(z+z^{-1})u+z-1$ and
+\[
+ 2u=G-H'+(x+1)z-1.
+\]
+Two translated copies give $H'$ by a difference quotient, and two exponential shears give $(x+1)z$ via $(e^{(1+h)x+h}-e^x)/h$. The cost is at most $3+6+2$. Lemma~\ref{lem:calc} now gives the shear of $A=(1+e^{ax+b})^\lambda$ by composing an exponential with $\lambda\spn(ax+b)$. To multiply $y$ by $A$, replace it by $hy+\log A$, exponentiate that coordinate by the negative-tail probe, subtract $A$ and divide by $h$. Let $h\downarrow0$. Changing $\lambda$ to $-\lambda$ gives the inverse. Writing $D_A$ for this gain, $D_A S_f D_{1/A}=S_{Af}$, so gains and products can be combined. For $p=\spn'$ both $p$ and $1/p$ are such gains. Even for continuous $g$ with a finite-cost shear, the first formula of Lemma~\ref{lem:calc} gives $S_{p(g\circ\spn)}$. Conjugating by the reciprocal gain removes $p$.
+
+For the count put $z_j=e^{a_jt}$ and $Q=\prod(1+d_j z_j)$. For each positive factor profile $f_i$ of a summand, $Q(\log f_i)'$ has individual degrees at most one in the $z_j$. Since differentiation preserves individual degrees, induction gives individual degrees at most $r$ for $Q^r f_i^{(r)}/f_i$. For the Wronskian of $k$ profiles, multiply by $Q^{k(k-1)/2}$ and divide by their product. The polynomial obtained has individual degrees at most $k(k-1)/2$, hence gives at most $(1+k^2)^s$ exponential terms along the line. Retain an independent basis of the analytic profiles. Each prefix Wronskian is nonzero as a function, by elimination of leading Taylor powers, and has fewer zeros than the term bound by Rolle induction. Cut the line at all such zeros. On each remaining interval a nonzero combination has at most $d-1$ zeros by dividing by the first profile and differentiating successively. At each step the new prefix Wronskians are the old ones of one higher order divided by the corresponding power of the first profile, by the product rule. Counting cut points proves the claim.
+\end{proof}
+
+Consequently $K$ such tests of a common real variable with $d,s\le D$ can display all $2^K$ strict sign vectors only if $K=O(D\log(2+D))$, by comparing with $1+O(KD^2(1+D^2)^D)$ intervals. This count assumes a single expression of the stated form without nested substitutions.
+
+\begin{prop}\label{prop:mult}
+For a scalar-input, scalar-output network with $\sigma\in\gates$, width $w$ and depth $d$, let the input be affine and all coefficients polynomial of degree $\le s$ in a real parameter, $s\ge0$ integral. At any parameter value a nonzero analytic germ of the output minus a constant has vanishing order at most
+\[
+ \exp\big(C_w(d+1)\log(2+(s+1)(d+1))\big).
+\]
+For ELU the assertion applies separately to each nonzero one-sided analytic germ. With fixed coefficients a chain of $d$ scalar blocks of two Softplus units and affine readout has maximal finite order $3^d$.
+\end{prop}
+\begin{proof}
+Adjoin time $t$ with $t'=1$ and neuron outputs and auxiliaries as in Section~\ref{sec:lower}. A preactivation is a polynomial of degree $\le s+1$ in $t$ and earlier outputs. Substitution of their derivatives in the differential formulas adds $O(s+1)$ to the vector-field degree per layer. This gives a nonsingular polynomial vector field in $n\le1+3wd$ variables of degree $\Delta\le C(s+1)(d+1)$, taken at least one. At an ELU join the analytic extension of each preactivation from one side has constant sign sufficiently near the endpoint or is identically zero, proving the germ assertion inductively. Complexify the local trajectory. The test polynomial has degree $k\le s+1$. Multiplication by $(1+t-t_0)^n$ preserves its order at $t_0$ and ensures degree above $n-1$. By \cite[Corollary 1, equation (4)]{mult} the order, when finite, is at most $2^{n+1}(k+n+(n-1)(\Delta-1))^n$.
+
+For $h=\spn$, subtract the value at zero from $h(t)-h(2t+\log3)/3$. The first two derivatives vanish there and the third equals $1/4$. Iteration multiplies orders, giving $3^d$. Conversely the derivative of a scalar two-unit block times a positive common denominator is a sum of at most three real exponentials. A nonzero such sum has multiplicity at most two by the Vandermonde determinant. Thus each nonconstant block contributes at most three. For each gate in $\gates$ a symmetric second difference about a regular point of nonzero curvature similarly gives order $2^d$ after iteration.
+\end{proof}
+
+\clearpage
+\begin{thebibliography}{99}
+\bibitem{comp}
+\emph{The narrowest universal networks are already rate-optimal for univariate inputs}, 2027,
+\url{https://github.com/yzhi51161-cmd/narrowest-networks-rate-optimal}.
+\bibitem{deep}
+P.~Kidger and T.~Lyons. \link{https://proceedings.mlr.press/v125/kidger20a.html}{Universal approximation with deep narrow networks}.
+Proceedings of Machine Learning Research \textbf{125} (2020), 2306--2327.
+\bibitem{phase}
+D.~Yarotsky and A.~Zhevnerchuk. \link{https://papers.nips.cc/paper_files/paper/2020/hash/979a3f14bae523dc5101c52120c535e9-Abstract.html}{The phase diagram of approximation rates for deep neural networks}.
+Advances in Neural Information Processing Systems \textbf{33} (2020).
+\bibitem{km}
+M.~Karpinski and A.~Macintyre. \link{https://doi.org/10.1006/jcss.1997.1477}{Polynomial bounds for VC dimension of sigmoidal and general Pfaffian neural networks}.
+Journal of Computer and System Sciences \textbf{54} (1997), 169--176.
+\bibitem{gv}
+A.~Gabrielov and N.~Vorobjov. \link{https://www.math.purdue.edu/~gabriea/GV02.pdf}{Complexity of computations with Pfaffian and Noetherian functions}.
+In \emph{Normal Forms, Bifurcations and Finiteness Problems in Differential Equations}, 2004.
+\bibitem{betti}
+S.~Basu, R.~Pollack and M.-F.~Roy. \link{https://www.math.purdue.edu/~sbasu/proc-ams.pdf}{On the Betti numbers of sign conditions}.
+Proceedings of the American Mathematical Society \textbf{133} (2005), 965--974.
+\bibitem{lp}
+Y.~Cai. \link{https://arxiv.org/abs/2209.11395}{Achieve the minimum width of neural networks for universal approximation}.
+International Conference on Learning Representations, 2023.
+\bibitem{rational}
+D.~J.~Newman. \link{https://doi.org/10.1307/mmj/1028999029}{Rational approximation to $|x|$}.
+Michigan Mathematical Journal \textbf{11} (1964), 11--14.
+\bibitem{mult}
+G.~Binyamini. \link{https://arxiv.org/abs/1406.1858v2}{Multiplicity estimates: a Morse-theoretic approach}.
+arXiv:1406.1858v2, 2015.
+\bibitem{beyond}
+yizhi and emm. \emph{Minimum width beyond ReLU: smooth activations, folding activations, and closed curves}, 2027,
+\url{https://yzhi51161-cmd.github.io/exact-minimum-width-relu-networks/beyond-relu.html}.
+\bibitem{rl}
+J.~Ren and L.-H.~Lim. \link{https://arxiv.org/abs/2606.31856}{Low-dimensional topology of deep neural networks}.
+International Conference on Machine Learning, 2026.
+\end{thebibliography}
+
+\paragraph{Use of generative AI.} The authors posed the questions and set the direction of this work, which continues \cite{comp}. Most of the arguments and proof details were generated with the help of OpenAI Codex. Codex was also used to review the proofs, write verification programs, check references, and draft and revise the text. The results have not been formally verified, and the authors are still checking the details of the proofs. They take full responsibility for the content.
+\end{document}

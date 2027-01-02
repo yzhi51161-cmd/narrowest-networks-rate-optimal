@@ -21,5 +21,7 @@
 <p><strong>Does minimal width cost extra depth?</strong> At most a constant factor. Deep narrow networks of minimal width reach uniform error of order L⁻⁴ on functions with bounded second derivative, and no fixed width does better.</p>
 <p><strong>Do ReLU and leaky ReLU networks behave the same at width 2?</strong> No. Both are universal approximators for scalar functions on an interval, but width-2 ReLU networks have error at least of order L⁻³/log² L, so scalar ReLU networks need width 3 for the optimal rate.</p>
 <p><strong>Is the proof formally verified?</strong> The main statements are proved in Lean 4 with Mathlib.</p>
+<h2>Supplement</h2>
+<p><a href="smooth-activations.html">Approximation rates for smooth activations</a>: ELU, Softplus, SiLU, GELU, tanh and the logistic function reach the same upper bound at the same widths.</p>
 <p lang="zh">中文摘要：输入为一维时，最小宽度的 Leaky ReLU 网络已经达到最优逼近速率 L⁻⁴（三维输出除外）；标量 ReLU 网络宽度 2 虽有万能逼近性质，却要宽度 3 才能达到这一速率。主要定理已在 Lean 4 中形式化证明。</p>
 </body></html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Approximation Rates at Narrow Widths for Smooth Activations and Univariate Inputs</title>
+<meta name="description" content="Deep narrow networks with ELU, Softplus, SiLU, GELU, tanh and sigmoid attain uniform error of order L^-4 on univariate C^2 functions at widths 2, 3 and m. Lower bounds, coefficient sizes, and planar outputs at width two.">
+<meta name="google-site-verification" content="QVG5Bhvo0MRku1kx--I6h188WSpNja2jpLJNuLJnQ6A">
+<link rel="canonical" href="https://yzhi51161-cmd.github.io/narrowest-networks-rate-optimal/smooth-activations.html">
+<meta name="citation_title" content="Approximation Rates at Narrow Widths for Smooth Activations and Univariate Inputs">
+<meta name="citation_publication_date" content="2027/01/02">
+<meta name="citation_language" content="en">
+<meta name="citation_pdf_url" content="https://yzhi51161-cmd.github.io/narrowest-networks-rate-optimal/smooth-activations.pdf">
+<meta name="citation_abstract_html_url" content="https://yzhi51161-cmd.github.io/narrowest-networks-rate-optimal/smooth-activations.html">
+<meta name="citation_keywords" content="approximation rate; narrow networks; minimum width; smooth activation functions; GELU; SiLU; Swish; Softplus; ELU; tanh; sigmoid; depth; super-convergence; lower bounds; universal approximation">
+<style>body{font:17px/1.65 Georgia,serif;max-width:42rem;margin:3rem auto;padding:0 1.2rem;color:#222}h1{font-size:1.65rem;line-height:1.3}a{color:#1b5fa8}table{border-collapse:collapse;width:100%;font-size:.95rem;margin:1.2rem 0}th,td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid #ddd}.m{color:#666}</style></head><body>
+<h1>Approximation Rates at Narrow Widths for Smooth Activations and Univariate Inputs</h1>
+<p class="m">January 2027</p><p><a href="smooth-activations.pdf">Note (PDF)</a> &nbsp;·&nbsp; <a href="index.html">Main paper</a> &nbsp;·&nbsp; <a href="https://github.com/yzhi51161-cmd/narrowest-networks-rate-optimal">Repository</a></p>
+<p>This note supplements <a href="index.html">the paper on leaky ReLU networks</a>. <i>L</i> is the depth, and the targets are functions on [0,1] with second derivatives bounded by one.</p>
+<p><strong>Same upper bound for smooth activations.</strong> ELU, Softplus, SiLU, GELU, tanh and the logistic function reach error <i>C</i>/<i>L</i><sup>4</sup> at width 2 for one output, 3 for two outputs, and <i>m</i> for <i>m</i> ≥ 4 outputs. A nonzero first and second derivative at a single point is enough.</p>
+<p><strong>What is not known.</strong> For these activations with unrestricted weights we prove only the lower bound <i>c</i>/<i>L</i><sup>8</sup>, so we do not claim that the fourth power is optimal. For ELU, Softplus, SiLU and GELU with weights at most exponential in a power of <i>L</i>, it is optimal up to a factor log²<i>L</i>. For semialgebraic smooth activations such as Squareplus it is optimal.</p>
+<p><strong>Two outputs at width two.</strong> SiLU and GELU approximate every planar curve at width 2, but not at the rate <i>L</i><sup>−4</sup>: the worst-case error lies between <i>c</i>/<i>L</i><sup>3</sup> and <i>C</i>/<i>L</i><sup>2</sup>.</p>
+<p>The note has written proofs only. They are not part of the Lean development and have not been peer reviewed.</p>
+<p lang="zh">中文摘要：输入为一维时，ELU、Softplus、SiLU、GELU、tanh、logistic 等光滑激活在同样的窄宽度上也达到 C/L⁴ 的误差上界；只要激活函数在一点处一阶、二阶导数都不为零即可。权重不受限制时目前只证到 c/L⁸ 的下界，因此不声称四次是最优的。两个输出时，SiLU 和 GELU 宽 2 就能逼近所有平面曲线，但达不到 L⁻⁴ 的速率。</p>
+</body></html>

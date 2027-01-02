@@ -28,6 +28,14 @@ L is the depth, and the targets have second derivatives bounded by one. The firs
 
 中文摘要：输入为一维时，最小宽度的 Leaky ReLU 网络已经达到最优逼近速率 L⁻⁴（三维输出除外）；标量 ReLU 网络宽度 2 虽有万能逼近性质，却要宽度 3 才能达到这一速率。主要定理已在 Lean 4 中形式化证明。
 
+## Supplement: other activations
+
+[Approximation Rates at Narrow Widths for Smooth Activations and Univariate Inputs (PDF)](notes/smooth-activations/rates.pdf), January 2027. This note has written proofs only. They are not part of the Lean development and have not been peer reviewed.
+
+- **Same upper bound for smooth activations.** ELU, Softplus, SiLU, GELU, tanh and the logistic function reach error C/L⁴ on functions with bounded second derivative at width 2 for one output, 3 for two outputs, and m for m ≥ 4 outputs. A nonzero first and second derivative at a single point is enough.
+- **What is not known.** For these activations with unrestricted weights we prove only the lower bound c/L⁸, so we do not claim that the fourth power is optimal. For ELU, Softplus, SiLU and GELU with weights at most exponential in a power of L, it is optimal up to a factor log² L. For semialgebraic smooth activations such as Squareplus it is optimal.
+- **Two outputs at width two.** SiLU and GELU approximate every planar curve at width 2, but not at rate L⁻⁴: the worst-case error lies between c/L³ and C/L².
+
 ## How it works
 
 **Idea.** One leaky ReLU layer can fold the plane and still be unfolded. Conjugating a shear by a fold doubles its oscillations at a constant cost in depth and no cost in width.
