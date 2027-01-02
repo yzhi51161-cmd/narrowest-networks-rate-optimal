@@ -10,7 +10,7 @@ A network of fixed width can approximate every continuous function only if it is
 |---|---|---|
 | leaky ReLU, m = 1 | 2 | 2 |
 | leaky ReLU, m = 2 | 3 | 3 |
-| leaky ReLU, m = 3 | 3 | 3 or 4 (open) |
+| leaky ReLU, m = 3 | 3 | 3 or 4 |
 | leaky ReLU, m ≥ 4 | m | m |
 | ReLU, m = 1 | 2 | 3 |
 
@@ -18,15 +18,28 @@ L is the depth, and the targets have second derivatives bounded by one. The firs
 
 ## Questions answered here
 
-**What is the minimum width at which leaky ReLU networks reach the optimal approximation rate?** For functions of one variable it equals the minimum width for universal approximation: 2 for one output, 3 for two outputs, and m for m ≥ 4 outputs. The case of three outputs is open.
+**What is the minimum width at which leaky ReLU networks reach the optimal approximation rate?** For functions of one variable it equals the minimum width for universal approximation: 2 for one output, 3 for two outputs, and m for m ≥ 4 outputs. Three outputs are not covered by the theorem.
 
 **Does minimal width cost extra depth?** At most a constant factor. Deep narrow networks of minimal width reach uniform error of order L⁻⁴ on functions with bounded second derivative, and no fixed width does better.
 
-**Do ReLU and leaky ReLU networks behave the same at width 2?** No. Both are universal approximators for scalar functions on an interval, but width-2 ReLU networks have error at least of order L⁻³/log² L, so scalar ReLU networks need width 3 for the optimal rate.
+**Do ReLU and leaky ReLU networks behave the same at width 2?** No. Both are universal approximators for scalar functions on an interval, but width-2 ReLU networks have uniform error of order L⁻² up to logarithms (second paper), so scalar ReLU networks need width 3 for the optimal rate.
 
 **Is the proof formally verified?** The main statements are proved in Lean 4 with Mathlib.
 
 中文摘要：输入为一维时，最小宽度的 Leaky ReLU 网络已经达到最优逼近速率 L⁻⁴（三维输出除外）；标量 ReLU 网络宽度 2 虽有万能逼近性质，却要宽度 3 才能达到这一速率。主要定理已在 Lean 4 中形式化证明。
+
+## Second paper: the depth cost of minimum width
+
+[Same Minimum Width, Different Depth: ReLU and Leaky ReLU Networks (PDF)](notes/minimum-width-depth/paper.pdf), 2 January 2027. ReLU and leaky ReLU networks have the same minimum width w = max(m, 2) in L^p for maps from an interval to R^m, and the same uniform minimum width m for m ≥ 3. At this width they need very different depths. The table gives the worst-case error at depth L on maps whose values and first two derivatives are at most one.
+
+| activation, width | L^p (p < ∞), m = 1 | L^p (p < ∞), m ≥ 2 | uniform, m = 1 | uniform, m ≥ 4 |
+|---|---|---|---|---|
+| leaky ReLU, w (minimum) | L⁻⁴ | L⁻⁴ | L⁻⁴ | L⁻⁴ |
+| ReLU, w (minimum) | L⁻⁴ | L⁻¹ | L⁻² up to logarithms | L⁻¹ up to logarithms |
+| ReLU, w + 1 | L⁻⁴ | L⁻⁴ | L⁻⁴ | L⁻⁴ |
+
+- **One map that is hard for every depth.** There is an explicit map to R^m, m ≥ 2, that every ReLU network of width m and depth L misses by at least c/(L+1), already in L^1. This holds for any number of inputs, and also for clipped activations such as ReLU6 and hard tanh.
+- This paper has written proofs only. They are not part of the Lean development and have not been peer reviewed.
 
 ## Supplement: other activations
 
@@ -49,6 +62,11 @@ lake build CriticalWidthFinal CW4 CWL CW3
 ```
 
 **Use of generative AI.** OpenAI Codex was used to develop and check arguments and to write the Lean formalization. The authors take full responsibility for the content.
+
+## Versions
+
+- **Version 1** of the first paper and the Lean formalization date from 1 January 2027. The file hashes in [`timestamps/v1`](timestamps/v1) are anchored in Bitcoin block 982640, mined on that day at 16:31 UTC. All Lean files are unchanged since then. In the paper, only the declaration of AI use was edited afterwards.
+- The supplement on smooth activations and the second paper were added on 2 January 2027.
 
 ## License
 

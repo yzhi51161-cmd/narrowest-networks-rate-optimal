@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Same Minimum Width, Different Depth: ReLU and Leaky ReLU Networks</title>
+<meta name="description" content="Exact approximation rates of ReLU and leaky ReLU networks at their minimum width. The narrowest leaky ReLU networks reach error L^-4, the narrowest ReLU networks with several outputs only L^-1, and one extra neuron restores L^-4.">
+<meta name="google-site-verification" content="QVG5Bhvo0MRku1kx--I6h188WSpNja2jpLJNuLJnQ6A">
+<link rel="canonical" href="https://yzhi51161-cmd.github.io/narrowest-networks-rate-optimal/minimum-width-depth.html">
+<meta name="citation_title" content="Same Minimum Width, Different Depth: ReLU and Leaky ReLU Networks">
+<meta name="citation_publication_date" content="2027/01/02">
+<meta name="citation_language" content="en">
+<meta name="citation_pdf_url" content="https://yzhi51161-cmd.github.io/narrowest-networks-rate-optimal/minimum-width-depth.pdf">
+<meta name="citation_abstract_html_url" content="https://yzhi51161-cmd.github.io/narrowest-networks-rate-optimal/minimum-width-depth.html">
+<meta name="citation_keywords" content="minimum width; minimal width; critical width; depth; ReLU networks; leaky ReLU networks; approximation rate; Lp approximation; uniform approximation; universal approximation; lower bounds; deep narrow networks; hard tanh; ReLU6; supporting hyperplanes">
+<style>body{font:17px/1.65 Georgia,serif;max-width:42rem;margin:3rem auto;padding:0 1.2rem;color:#222}h1{font-size:1.65rem;line-height:1.3}a{color:#1b5fa8}table{border-collapse:collapse;width:100%;font-size:.95rem;margin:1.2rem 0}th,td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid #ddd}.m{color:#666}</style></head><body>
+<h1>Same Minimum Width, Different Depth: ReLU and Leaky ReLU Networks</h1>
+<p class="m">January 2027</p><p><a href="minimum-width-depth.pdf">Paper (PDF)</a> &nbsp;·&nbsp; <a href="index.html">First paper</a> &nbsp;·&nbsp; <a href="https://github.com/yzhi51161-cmd/narrowest-networks-rate-optimal">Repository</a></p>
+<p>ReLU and leaky ReLU networks have the same minimum width for universal approximation of maps from an interval to <b>R</b><sup><i>m</i></sup>. They need very different depths at this width. The table gives the worst-case error at depth <i>L</i> on maps whose values and first two derivatives are at most one. Here <i>w</i> = max(<i>m</i>, 2).</p>
+<table><tr><th>Activation, width</th><th><i>L</i><sup>p</sup>, <i>m</i> = 1</th><th><i>L</i><sup>p</sup>, <i>m</i> ≥ 2</th><th>uniform, <i>m</i> = 1</th><th>uniform, <i>m</i> ≥ 4</th></tr>
+<tr><td>leaky ReLU, <i>w</i> (minimum)</td><td><i>L</i><sup>−4</sup></td><td><i>L</i><sup>−4</sup></td><td><i>L</i><sup>−4</sup></td><td><i>L</i><sup>−4</sup></td></tr>
+<tr><td>ReLU, <i>w</i> (minimum)</td><td><i>L</i><sup>−4</sup></td><td><i>L</i><sup>−1</sup></td><td><i>L</i><sup>−2</sup> *</td><td><i>L</i><sup>−1</sup> *</td></tr>
+<tr><td>ReLU, <i>w</i> + 1</td><td><i>L</i><sup>−4</sup></td><td><i>L</i><sup>−4</sup></td><td><i>L</i><sup>−4</sup></td><td><i>L</i><sup>−4</sup></td></tr></table>
+<p class="m">* Up to powers of log <i>L</i>. Here 1 ≤ <i>p</i> &lt; ∞.</p>
+<p><strong>One map that is hard for every depth.</strong> There is an explicit map to <b>R</b><sup><i>m</i></sup>, <i>m</i> ≥ 2, that every ReLU network of width <i>m</i> and depth <i>L</i> misses by at least <i>c</i>/(<i>L</i> + 1), already in <i>L</i><sup>1</sup>. This holds for any number of inputs, and also for clipped activations such as ReLU6 and hard tanh.</p>
+<p>The results have written proofs only. They are not part of the Lean development and have not been peer reviewed.</p>
+<p lang="zh">中文摘要：从区间到 R^m 的映射，ReLU 和 Leaky ReLU 网络的最小宽度相同，但在这个宽度上需要的深度差别很大。在 L^p（p 有限）误差下，最窄的 Leaky ReLU 网络达到 L⁻⁴；最窄的 ReLU 网络在一个输出时也达到 L⁻⁴，在 m ≥ 2 个输出时只有 L⁻¹，多一个神经元就恢复到 L⁻⁴。一致误差下，最窄的 ReLU 网络在一个输出时约为 L⁻²，在 m ≥ 4 个输出时约为 L⁻¹（相差对数因子）。</p>
+</body></html>

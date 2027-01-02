@@ -1,0 +1,9 @@
+Salted SHA-256 Authorship Commitment
+====================================
+
+SHA256(preimage) = 611167d45e98632ec80bc20d2f776e8d5d3927e7d1d4e82b6a20ebbe30fcc317
+SHA256(SHA256SUMS.txt) = 1b778e1afec6d138cf233eea1aa5068e1b98072d333ece152cc1b6f21e471a46
+
+The preimage names the author of notes/minimum-width-depth/paper.pdf and contains
+the digest of timestamps/2027-01-02/SHA256SUMS.txt and a random salt.
+It is held privately offline.

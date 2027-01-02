@@ -11,7 +11,6 @@
 \newtheorem{lem}[thm]{Lemma}
 \newtheorem{cor}[thm]{Corollary}
 \theoremstyle{definition}
-\newtheorem{question}[thm]{Question}
 \newcommand{\R}{\mathbb R}
 \newcommand{\Z}{\mathbb Z}
 \newcommand{\B}{\mathcal B}
@@ -781,19 +780,6 @@ Use the scalar fourth-power estimate for centered $s$, returning the other coord
 
 Another uniform fourth-power case is $(f(t),q(t))$ for $f\in\B_1$ and any quadratic $q$. For $L\ge2$ apply the scalar shear at budget $L-1$ on $(t,0)$ and use one extra layer at the gate minimum to replace $t$ by a translated and rescaled square, relaying the other output. Affine $q$ needs no extra layer. Choose the realization accuracy after fixing $q$, so the error constant is independent of its coefficients. At $L=1$ use the same square probe with zero in place of $f$.
 
-\section{Open questions}\label{sec:questions}
-The uniform estimates leave three different gaps.
-
-\begin{question}
-For each $\sigma\in\gates$ and fixed $m$, is $E_L\gtrsim L^{-4}$ at width $w(m)$ with arbitrary real coefficients? Can the logarithmic gap in Theorem~\ref{thm:gain} be removed for a fixed exponential-of-polynomial budget?
-\end{question}
-\begin{question}
-For SiLU and exact GELU with two outputs at width two, what is the correct order between $L^{-3}$ and $L^{-2}$? How small can the threshold in Theorem~\ref{thm:regular} be as the minimum speed decreases?
-\end{question}
-\begin{question}
-Which gates in the first group of Table~\ref{tab:rates} admit fourth-power uniform accuracy for three outputs at width three? Does a two-layer Softplus network of width two suffice for the hinge shear in compact-uniform closure?
-\end{question}
-
 \appendix
 \section{Limits of coordinate and shear simulation}\label{app:sim}
 The distinction between adding a hinge and applying a hinge to a single wire is essential. Even on one wire, fixed and growing depths behave differently.
@@ -907,7 +893,7 @@ For the annulus take $V=\{3/2<|w|<7/2\}$, $w=9/4$ and $T=\{4/3\le|z|\le5/3\}$. T
 \end{proof}
 
 \section{Real powers and local multiplicities}
-We finish with two more specific questions about complexity. How many signs can a sum of real powers encode along a line? How flat can a single zero of an entire network be?
+We finish with two specific points about complexity, the number of signs that a sum of real powers encodes along a line, and the flatness of a single zero of an entire network.
 
 \begin{prop}\label{prop:powers}
 For Softplus, $S_{\spn}$ costs at most eleven. The profiles $(1+e^{ax+b})^\lambda$ for real $a,b,\lambda$ have both shears and reversible gains $(x,y)\mapsto(x,(1+e^{ax+b})^\lambda y)$ at an absolute cost. A single expression
